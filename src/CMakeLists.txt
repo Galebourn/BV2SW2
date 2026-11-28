@@ -116,7 +116,7 @@ if (SWITCH2)
   target_link_libraries(blobby ${BLOBBY_COMMON_LIBS} ${OUNCE_EGL} nx m)
   set_target_properties(blobby PROPERTIES SUFFIX ".elf")
   add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/blobby.nacp"
-    COMMAND "${NX_NACPTOOL_EXE}" --create "Blobby Volley 2 (Switch 2)"
+    COMMAND "${NX_NACPTOOL_EXE}" --create "Blobby Volley 2 Switch 2 Edition"
       "Blobby Volley 2 contributors" "${PROJECT_VERSION}" "${CMAKE_CURRENT_BINARY_DIR}/blobby.nacp"
     VERBATIM)
   add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/blobby.nro"

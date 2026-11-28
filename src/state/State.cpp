@@ -104,6 +104,7 @@ void MainMenuState::step_impl()
 	imgui.doOverlay(GEN_ID, Vector2(0.0, 0.0), Vector2(800.0, 600.0));
 	#ifdef BLOBBY_MODERN_UI
     imgui.doImage(GEN_ID,Vector2(400,125),"gfx/titel.bmp",Vector2(480,210));
+    imgui.doText(GEN_ID, Vector2(400, 234), "SWITCH 2 EDITION", TF_ALIGN_CENTER);
     if(imgui.doButton(GEN_ID,Vector2(40,270),"SINGLE PLAYER")) {
 #ifdef BLOBBY_SWITCH2
         getInputMgr().controllers().resetPlayers();

@@ -1,7 +1,7 @@
 name: Build Switch 2 NRO
 on:
   push:
-    branches: [main]
+    branches: [main, codex/switch2-blob-skins]
   workflow_dispatch:
 permissions:
   contents: write
