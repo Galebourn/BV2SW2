@@ -16,5 +16,12 @@ int main()
     assert(spatialMenuNext(grid,3,1,0)==4);
     assert(spatialMenuNext(grid,4,0,1)==6);
     assert(spatialMenuNext(grid,6,0,-1)==4);
+    // Single Player, Options and Online Game share a left edge,
+    // but the Options label is much shorter.
+    std::vector<MenuRect> mainMenu{{1,0,35,265,357,299}, {2,0,35,345,213,379},
+                                   {3,0,35,405,309,439}, {4,0,435,345,621,371}};
+    assert(spatialMenuNext(mainMenu,1,0,1)==2);
+    assert(spatialMenuNext(mainMenu,2,0,1)==3);
+    assert(spatialMenuNext(mainMenu,3,0,-1)==2);
     assert(spatialMenuNext({},1,1,0)==-1);
 }

@@ -134,7 +134,10 @@ int main(int argc, char** argv)
     assert(savedEnabled.getBool("rumble",false));
     key(SDLK_ESCAPE); screen();
     assert(std::string(app.getCurrenStateName())=="MainMenuState");
-    screen(); key(SDLK_RETURN); screen();
+    screen(); key(SDLK_DOWN); screen(); key(SDLK_RETURN); screen();
+    assert(std::string(app.getCurrenStateName())=="OptionState");
+    app.switchToState(std::unique_ptr<State>(new MainMenuState()));
+    screen(); screen(); key(SDLK_RETURN); screen();
     assert(std::string(app.getCurrenStateName())=="ControllerSetupState");
     screen(); shot(app,"/tmp/bv2-menu-test/single-player.bmp");
     app.switchToState(std::unique_ptr<State>(new OptionState()));
@@ -187,9 +190,13 @@ int main(int argc, char** argv)
     tapGame(450,540); assert(renderer.getDisplayMode()==0); // Cancel restores.
     app.switchToState(std::unique_ptr<State>(new GraphicOptionsState())); screen(); screen();
     tapGame(480,44); assert(renderer.getDisplayMode()==1);
+    tapGame(45,252); // First left-player swatch.
     tapGame(250,540);
     UserConfig displaySaved; displaySaved.loadFile("config.xml");
     assert(displaySaved.getInteger("display_mode",-1)==1);
+    assert(displaySaved.getInteger("left_blobby_color_r",-1)==255);
+    assert(displaySaved.getInteger("left_blobby_color_g",-1)==54);
+    assert(displaySaved.getInteger("left_blobby_color_b",-1)==65);
     app.switchToState(std::unique_ptr<State>(new GraphicOptionsState())); screen(); screen();
     assert(renderer.getDisplayMode()==1);
     outputShot("/tmp/bv2-menu-test/display-options.bmp");

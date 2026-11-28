@@ -103,6 +103,54 @@ void OptionState::save()
 	mOptionConfig.saveFile("config.xml");
 }
 
+#ifdef BLOBBY_MODERN_UI
+namespace
+{
+void optionStepper(IMGUI& menu, float x, float y, const std::vector<std::string>& choices,
+                   unsigned& selected)
+{
+    if (choices.empty())
+        return;
+
+    if (menu.doButton(menu.getNextId(), Vector2(x, y + 28), "PREV", TF_SMALL_FONT))
+        selected = selected == 0 ? choices.size() - 1 : selected - 1;
+    if (menu.doButton(menu.getNextId(), Vector2(x + 275, y + 28), "NEXT", TF_SMALL_FONT))
+        selected = (selected + 1) % choices.size();
+
+    menu.doText(menu.getNextId(), Vector2(x, y), choices[selected], TF_SMALL_FONT);
+    const std::string position = std::to_string(selected + 1) + " / " + std::to_string(choices.size());
+    menu.doText(menu.getNextId(), Vector2(x + 160, y + 28), position, TF_SMALL_FONT | TF_ALIGN_CENTER);
+}
+
+void colorPalette(IMGUI& menu, float x, float y, int& red, int& green, int& blue)
+{
+    const Color colors[] = {
+        {255, 54, 65}, {255, 133, 40}, {255, 218, 53}, {168, 220, 54},
+        {50, 213, 123}, {43, 213, 214}, {53, 148, 255}, {84, 83, 230},
+        {160, 84, 236}, {244, 84, 164}, {255, 173, 178}, {145, 202, 255},
+        {255, 255, 255}, {189, 196, 207}, {110, 124, 145}, {54, 65, 83}
+    };
+    for (unsigned i = 0; i < sizeof(colors) / sizeof(colors[0]); ++i)
+    {
+        const Vector2 pos(x + (i % 8) * 43, y + (i / 8) * 40);
+        if (menu.doButton(menu.getNextId(), pos, " "))
+        {
+            red = colors[i].r;
+            green = colors[i].g;
+            blue = colors[i].b;
+        }
+        const bool selected = colors[i] == Color(red, green, blue);
+        if (selected)
+            menu.doOverlay(menu.getNextId(), pos - Vector2(1, 1), pos + Vector2(24, 24),
+                           Color(255, 255, 255), 1.0f);
+        const float inset = selected ? 3.0f : 0.0f;
+        menu.doOverlay(menu.getNextId(), pos + Vector2(inset, inset), pos + Vector2(23 - inset, 23 - inset),
+                       colors[i], 1.0f);
+    }
+}
+}
+#endif
+
 void OptionState::step_impl()
 {
 #ifdef BLOBBY_MODERN_UI
@@ -114,24 +162,24 @@ void OptionState::step_impl()
     for (int side=0; side<2; ++side)
     {
         const float x = side == 0 ? 32.0f : 432.0f;
-        menu.doOverlay(menu.getNextId(), Vector2(x-12,60), Vector2(x+350,382), Color(12,24,48), 0.94f);
+        menu.doOverlay(menu.getNextId(), Vector2(x-12,60), Vector2(x+350,315), Color(12,24,48), 0.94f);
         menu.doOverlay(menu.getNextId(), Vector2(x-12,60), Vector2(x+350,63), side == 0 ? Color(80,145,255) : Color(255,100,140), 1.0f);
         menu.doText(menu.getNextId(), Vector2(x,68), side == 0 ? "PLAYER 1" : "PLAYER 2", TF_SMALL_FONT);
         menu.doEditbox(menu.getNextId(), Vector2(x,88), 13, mPlayerName[side], mPlayerNamePosition[side]);
         menu.doText(menu.getNextId(), Vector2(x,134), "HUMAN / BOT", TF_SMALL_FONT);
-        menu.doSelectbox(menu.getNextId(), Vector2(x,156), Vector2(x+322,310), mScriptNames, mPlayerOptions[side]);
-        menu.doText(menu.getNextId(), Vector2(x,326), TextManager::OP_DIFFICULTY, TF_SMALL_FONT);
+        optionStepper(menu, x, 168, mScriptNames, mPlayerOptions[side]);
+        menu.doText(menu.getNextId(), Vector2(x,230), TextManager::OP_DIFFICULTY, TF_SMALL_FONT);
         float strength = 1.0f - mBotStrength[side] / 25.0f;
-        menu.doScrollbar(menu.getNextId(), Vector2(x,350), strength);
+        menu.doScrollbar(menu.getNextId(), Vector2(x,260), strength);
         mBotStrength[side] = static_cast<unsigned>((1.0f-strength)*25.0f+0.5f);
-        menu.doText(menu.getNextId(), Vector2(x+225,355), strength>0.66f ? TextManager::OP_STRONG : (strength>0.33f ? TextManager::OP_MEDIUM : TextManager::OP_WEAK), TF_SMALL_FONT);
+        menu.doText(menu.getNextId(), Vector2(x+225,265), strength>0.66f ? TextManager::OP_STRONG : (strength>0.33f ? TextManager::OP_MEDIUM : TextManager::OP_WEAK), TF_SMALL_FONT);
     }
-    menu.doText(menu.getNextId(), Vector2(32,400), "MORE SETTINGS", TF_SMALL_FONT);
-    if (menu.doButton(menu.getNextId(), Vector2(32,432), TextManager::OP_INPUT_OP, TF_SMALL_FONT))
+    menu.doText(menu.getNextId(), Vector2(32,345), "MORE SETTINGS", TF_SMALL_FONT);
+    if (menu.doButton(menu.getNextId(), Vector2(32,378), TextManager::OP_INPUT_OP, TF_SMALL_FONT))
     { save(); switchState(new ControllerSetupState()); }
-    if (menu.doButton(menu.getNextId(), Vector2(295,432), TextManager::OP_GFX_OP, TF_SMALL_FONT))
+    if (menu.doButton(menu.getNextId(), Vector2(295,378), TextManager::OP_GFX_OP, TF_SMALL_FONT))
     { save(); switchState(new GraphicOptionsState()); }
-    if (menu.doButton(menu.getNextId(), Vector2(558,432), TextManager::OP_MISC, TF_SMALL_FONT))
+    if (menu.doButton(menu.getNextId(), Vector2(558,378), TextManager::OP_MISC, TF_SMALL_FONT))
     { save(); switchState(new MiscOptionsState()); }
     if (menu.doButton(menu.getNextId(), Vector2(280,520), TextManager::LBL_OK, TF_ALIGN_CENTER))
     { save(); switchState(new MainMenuState()); }
@@ -323,6 +371,9 @@ void GraphicOptionsState::step_impl()
 	//left blob:
 	imgui.doText(GEN_ID, Vector2(34.0, heightOfElement), TextManager::OP_LEFT_PLAYER);
 
+#ifdef BLOBBY_MODERN_UI
+    colorPalette(imgui, 34.0f, heightOfElement + 36, mR1, mG1, mB1);
+#else
 	heightOfElement += standardLineHeight;
 
 	{
@@ -349,6 +400,7 @@ void GraphicOptionsState::step_impl()
 		imgui.doScrollbar(GEN_ID, Vector2(160.0, heightOfElement), b1);
 		mB1 = (int)(b1*255);
 	}
+#endif
 	imgui.doText(GEN_ID, Vector2(34.0, 360), TextManager::OP_MORPHING);
 	if (imgui.doButton(GEN_ID, Vector2(72.0, 390), TextManager::LBL_YES))
 		mLeftMorphing = true;
@@ -374,6 +426,9 @@ void GraphicOptionsState::step_impl()
 
 	imgui.doText(GEN_ID, Vector2(434.0, heightOfElement), TextManager::OP_RIGHT_PLAYER);
 
+#ifdef BLOBBY_MODERN_UI
+    colorPalette(imgui, 434.0f, heightOfElement + 36, mR2, mG2, mB2);
+#else
 	heightOfElement += standardLineHeight;
 
 	{
@@ -400,6 +455,7 @@ void GraphicOptionsState::step_impl()
 		imgui.doScrollbar(GEN_ID, Vector2(560.0, heightOfElement), b2);
 		mB2 = (int)(b2*255);
 	}
+#endif
 	imgui.doText(GEN_ID, Vector2(434.0, 360), TextManager::OP_MORPHING);
 	if (imgui.doButton(GEN_ID, Vector2(472.0, 390), TextManager::LBL_YES))
 		mRightMorphing = true;
@@ -983,15 +1039,24 @@ void MiscOptionsState::step_impl()
 
 	imgui.doText(GEN_ID, Vector2(34.0, 10.0), TextManager::OP_BACKGROUND);
 	unsigned tmp = mBackground;
-	imgui.doSelectbox(GEN_ID, Vector2(34.0, 40.0), Vector2(400.0, 175.0), mBackgrounds, tmp);
+#ifdef BLOBBY_MODERN_UI
+    optionStepper(imgui, 34, 44, mBackgrounds, tmp);
+#else
+    imgui.doSelectbox(GEN_ID, Vector2(34.0, 40.0), Vector2(400.0, 175.0), mBackgrounds, tmp);
+#endif
 
 	if (tmp != mBackground)
 	{
 		mBackground = tmp;
 		getApp().getRenderManager().setBackground(std::string("backgrounds/") + mBackgrounds[mBackground]);
 	}
-	imgui.doText(GEN_ID, Vector2(34.0, 190.0), TextManager::OP_RULES);
-	imgui.doSelectbox(GEN_ID, Vector2(34.0, 220.0), Vector2(400.0, 354.0), mRules, mRule);
+#ifdef BLOBBY_MODERN_UI
+    imgui.doText(GEN_ID, Vector2(34, 145), TextManager::OP_RULES);
+    optionStepper(imgui, 34, 179, mRules, mRule);
+#else
+    imgui.doText(GEN_ID, Vector2(34.0, 190.0), TextManager::OP_RULES);
+    imgui.doSelectbox(GEN_ID, Vector2(34.0, 220.0), Vector2(400.0, 354.0), mRules, mRule);
+#endif
 
 	imgui.doText(GEN_ID, Vector2(484.0, 10.0), TextManager::OP_VOLUME);
 	if (imgui.doScrollbar(GEN_ID, Vector2(484.0, 50.0), mVolume))

@@ -17,6 +17,7 @@ inline int spatialMenuNext(const std::vector<MenuRect>& items, int current, int 
     if (!from) return items.empty() ? -1 : items.front().id;
     int result = current;
     float best = std::numeric_limits<float>::max();
+    float bestSideways = std::numeric_limits<float>::max();
     for (const auto& item : items)
     {
         if (item.id == current) continue;
@@ -31,8 +32,15 @@ inline int spatialMenuNext(const std::vector<MenuRect>& items, int current, int 
                                  : std::fmin(item.x2, from->x2) - std::fmax(item.x1, from->x1);
         const float sideways = dx ? std::fabs(y) : std::fabs(x);
         // Prefer aligned rows/columns before diagonally placed controls.
-        const float score = (overlap < 0 ? 10000.0f : 0.0f) + forward + sideways * 2;
-        if (score < best) { best = score; result = item.id; }
+        // In a vertical column, varying label widths must not skip a row.
+        const float score = dy && overlap >= 0 ? forward
+            : (overlap < 0 ? 10000.0f : 0.0f) + forward + sideways * 2;
+        if (score < best || (score == best && sideways < bestSideways))
+        {
+            best = score;
+            bestSideways = sideways;
+            result = item.id;
+        }
     }
     return result;
 }

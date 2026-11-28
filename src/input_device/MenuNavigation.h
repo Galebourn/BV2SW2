@@ -48,7 +48,7 @@ public:
             repeating = false;
             return next;
         }
-        if (held != Direction::None && now - lastPulse >= (repeating ? 140u : 350u))
+        if (held != Direction::None && now - lastPulse >= (repeating ? 180u : 500u))
         {
             lastPulse = now;
             repeating = true;
