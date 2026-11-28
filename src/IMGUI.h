@@ -75,7 +75,7 @@ class IMGUI : public ObjectCounter<IMGUI>
 		/// \todo the size parameter should be calculated from the passed image
 		bool doImageButton(int id, const Vector2& position, const Vector2& size, const std::string& image);
 
-		bool doScrollbar(int id, const Vector2& position, float& value);
+		bool doScrollbar(int id, const Vector2& position, float& value, float step = 0.1f);
 		bool doEditbox(int id, const Vector2& position, unsigned length, std::string& text, unsigned& cpos, unsigned int flags = TF_NORMAL, bool force_active = false);
 		SelectBoxAction doSelectbox(int id, const Vector2& pos1, const Vector2& pos2, const std::vector<std::string>& entries, unsigned& selected, unsigned int flags = TF_NORMAL);
 		void doChatbox(int id, const Vector2& pos1, const Vector2& pos2, const std::vector<std::string>& entries, unsigned& selected, const std::vector<bool>& local, unsigned int flags = TF_NORMAL);

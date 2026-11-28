@@ -194,6 +194,8 @@ int main(int argc, char** argv)
     tapGame(128,252); // Yellow top.
     tapGame(220,231); // Edit belly instead of top.
     tapGame(300,252); // Blue belly.
+    tapGame(323,231); // Open exact RGB controls.
+    tapGame(159,254); // Red channel halfway, between palette colors.
     tapGame(470,334); // Right skin: Red Cap.
     tapGame(470,334); // Right skin: Trail Crew.
     tapGame(250,540);
@@ -203,7 +205,9 @@ int main(int argc, char** argv)
     assert(displaySaved.getInteger("left_blobby_color_g",-1)==218);
     assert(displaySaved.getInteger("left_blobby_color_b",-1)==53);
     assert(displaySaved.getInteger("left_blobby_skin",-1)==static_cast<int>(BlobSkin::Gradient));
-    assert(displaySaved.getInteger("left_blobby_belly",-1)==Color(53,148,255).toInt());
+    const Color savedBelly(static_cast<unsigned>(displaySaved.getInteger("left_blobby_belly",-1)));
+    assert(savedBelly.r >= 125 && savedBelly.r <= 130);
+    assert(savedBelly.g == 148 && savedBelly.b == 255);
     assert(displaySaved.getInteger("right_blobby_skin",-1)==2);
     app.switchToState(std::unique_ptr<State>(new GraphicOptionsState())); screen(); screen();
     assert(renderer.getDisplayMode()==1);

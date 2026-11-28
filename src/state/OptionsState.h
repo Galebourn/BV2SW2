@@ -75,6 +75,7 @@ private:
     BlobSkin mSkins[2]{};
     Color mBellies[2];
     bool mEditBelly[2]{};
+    bool mEditRgb[2]{};
 	bool mLeftMorphing, mRightMorphing;
 	bool mShowShadow;
     int mDisplayMode=0, mOriginalDisplayMode=0;

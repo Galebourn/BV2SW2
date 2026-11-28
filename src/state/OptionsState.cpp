@@ -154,8 +154,9 @@ void colorPalette(IMGUI& menu, float x, float y, int& red, int& green, int& blue
             blue = colors[i].b;
         }
         const bool selected = colors[i] == Color(red, green, blue);
+        const int border = menu.getNextId();
         if (selected)
-            menu.doOverlay(menu.getNextId(), pos - Vector2(1, 1), pos + Vector2(24, 24),
+            menu.doOverlay(border, pos - Vector2(1, 1), pos + Vector2(24, 24),
                            Color(255, 255, 255), 1.0f);
         const float inset = selected ? 3.0f : 0.0f;
         menu.doOverlay(menu.getNextId(), pos + Vector2(inset, inset), pos + Vector2(23 - inset, 23 - inset),
@@ -163,22 +164,57 @@ void colorPalette(IMGUI& menu, float x, float y, int& red, int& green, int& blue
     }
 }
 
-void playerPalette(IMGUI& menu, float x, float y, BlobSkin skin, bool& editBelly,
+void rgbChannels(IMGUI& menu, float x, float y, int& red, int& green, int& blue)
+{
+    const char* labels[] = {"R", "G", "B"};
+    int* channels[] = {&red, &green, &blue};
+    for (int i = 0; i < 3; ++i)
+    {
+        const float row = y + i * 25;
+        int& channel = *channels[i];
+        float value = channel / 255.0f;
+        menu.doText(menu.getNextId(), Vector2(x, row + 6), labels[i], TF_SMALL_FONT);
+        menu.doScrollbar(menu.getNextId(), Vector2(x + 25, row), value, 1.0f / 255);
+        channel = static_cast<int>(value * 255 + 0.5f);
+        menu.doText(menu.getNextId(), Vector2(x + 252, row + 6), std::to_string(channel), TF_SMALL_FONT);
+    }
+}
+
+void playerPalette(IMGUI& menu, float x, float y, BlobSkin skin, bool& editBelly, bool& editRgb,
                    int& red, int& green, int& blue, Color& belly)
 {
+    const bool gradient = skin == BlobSkin::Gradient;
     const int colorTarget = menu.getNextId();
-    if (skin == BlobSkin::Gradient &&
-        menu.doButton(colorTarget, Vector2(x + 175, y - 20),
-                      editBelly ? "EDIT: BELLY" : "EDIT: TOP", TF_SMALL_FONT))
-        editBelly = !editBelly;
-    if (skin == BlobSkin::Gradient && editBelly)
+    const int inputMode = menu.getNextId();
+    if (gradient)
     {
-        int r = belly.r, g = belly.g, b = belly.b;
-        colorPalette(menu, x, y, r, g, b);
-        belly = Color(r, g, b);
+        if (menu.doButton(colorTarget, Vector2(x + 85, y - 20),
+                          editBelly ? "EDIT: BELLY" : "EDIT: TOP", TF_SMALL_FONT))
+            editBelly = !editBelly;
+        if (menu.doButton(inputMode, Vector2(x + 310, y - 20),
+                          editRgb ? "SWATCHES" : "RGB", TF_SMALL_FONT | TF_ALIGN_RIGHT))
+            editRgb = !editRgb;
     }
+    const bool lower = gradient && editBelly;
+    int r = lower ? belly.r : red;
+    int g = lower ? belly.g : green;
+    int b = lower ? belly.b : blue;
+    const int firstControl = menu.getNextId();
+    if (gradient && editRgb)
+        rgbChannels(menu, x, y, r, g, b);
     else
-        colorPalette(menu, x, y, red, green, blue);
+        colorPalette(menu, x, y, r, g, b);
+    // Keep subsequent menu IDs stable when switching between the two inputs.
+    constexpr int swatchControlIds = 16 * 3;
+    for (int id = menu.getNextId(); id <= firstControl + swatchControlIds; id = menu.getNextId()) {}
+    if (lower)
+        belly = Color(r, g, b);
+    else
+    {
+        red = r;
+        green = g;
+        blue = b;
+    }
 }
 }
 #endif
@@ -417,7 +453,7 @@ void GraphicOptionsState::step_impl()
 	imgui.doText(GEN_ID, Vector2(34.0, heightOfElement), TextManager::OP_LEFT_PLAYER);
 
 #ifdef BLOBBY_MODERN_UI
-    playerPalette(imgui, 34, heightOfElement + 36, mSkins[0], mEditBelly[0], mR1, mG1, mB1, mBellies[0]);
+    playerPalette(imgui, 34, heightOfElement + 36, mSkins[0], mEditBelly[0], mEditRgb[0], mR1, mG1, mB1, mBellies[0]);
     skinChoice(imgui, 34, mSkins[0]);
 #else
 	heightOfElement += standardLineHeight;
@@ -473,7 +509,7 @@ void GraphicOptionsState::step_impl()
 	imgui.doText(GEN_ID, Vector2(434.0, heightOfElement), TextManager::OP_RIGHT_PLAYER);
 
 #ifdef BLOBBY_MODERN_UI
-    playerPalette(imgui, 434, heightOfElement + 36, mSkins[1], mEditBelly[1], mR2, mG2, mB2, mBellies[1]);
+    playerPalette(imgui, 434, heightOfElement + 36, mSkins[1], mEditBelly[1], mEditRgb[1], mR2, mG2, mB2, mBellies[1]);
     skinChoice(imgui, 434, mSkins[1]);
 #else
 	heightOfElement += standardLineHeight;

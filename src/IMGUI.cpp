@@ -603,7 +603,7 @@ bool IMGUI::doImageButton(int id, const Vector2& position, const Vector2& size, 
 	return false;
 }
 
-bool IMGUI::doScrollbar(int id, const Vector2& position, float& value)
+bool IMGUI::doScrollbar(int id, const Vector2& position, float& value, float step)
 {
 	QueueObject obj;
 	obj.id = id;
@@ -667,12 +667,12 @@ bool IMGUI::doScrollbar(int id, const Vector2& position, float& value)
 					break;
 
 				case KeyAction::LEFT:
-					value -= 0.1;
+					value -= step;
 					mLastKeyAction = KeyAction::NONE;
 					break;
 
 				case KeyAction::RIGHT:
-					value += 0.1;
+					value += step;
 					mLastKeyAction = KeyAction::NONE;
 					break;
 
