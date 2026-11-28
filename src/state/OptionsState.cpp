@@ -420,7 +420,7 @@ void GraphicOptionsState::step_impl()
 #endif
 	float heightOfElement = 110.0;
 
-#if BLOBBY_ON_MOBILE
+#if BLOBBY_ON_MOBILE && !defined(BLOBBY_MODERN_UI)
 	heightOfElement = 10.0;
 #endif
 
@@ -435,7 +435,7 @@ void GraphicOptionsState::step_impl()
 	else
 		imgui.doImage(GEN_ID, Vector2(204.0, heightOfElement + 13.0), "gfx/pfeil_rechts.bmp");
 
-#if BLOBBY_ON_MOBILE
+#if BLOBBY_ON_MOBILE && !defined(BLOBBY_MODERN_UI)
 	float standardLineHeight = 50.0;
 #else
 	float standardLineHeight = 30.0;
