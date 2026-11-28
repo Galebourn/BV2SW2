@@ -125,10 +125,10 @@ void optionStepper(IMGUI& menu, float x, float y, const std::vector<std::string>
 void skinChoice(IMGUI& menu, float x, BlobSkin& skin)
 {
     const char* names[blobSkinCount] = {
-        "SKIN: CLASSIC", "SKIN: RED CAP", "SKIN: TRAIL CREW", "SKIN: GREEN CAP",
-        "SKIN: GOLD CAP", "SKIN: VIOLET CAP", "SKIN: ROSE GALA", "SKIN: SUN GALA",
-        "SKIN: STAR GALA", "SKIN: SCARLET STAGE", "SKIN: JUNGLE TIE",
-        "SKIN: EMBER SHELL", "SKIN: GRADIENT"
+        "SKIN: CLASSIC", "SKIN: MARIO", "SKIN: TRAIL CREW", "SKIN: LUIGI",
+        "SKIN: WARIO", "SKIN: WALUIGI", "SKIN: PEACH", "SKIN: DAISY",
+        "SKIN: ROSALINA", "SKIN: PAULINE", "SKIN: DK",
+        "SKIN: BOWSER", "SKIN: GRADIENT"
     };
     if (menu.doButton(menu.getNextId(), Vector2(x, 329), names[static_cast<int>(skin)], TF_SMALL_FONT))
         skin = savedBlobSkin((static_cast<int>(skin) + 1) % blobSkinCount);
@@ -1281,4 +1281,3 @@ void MiscOptionsState::init()
 	mNetworkSide = mOptionConfig.getInteger("network_side");
 	mLanguage = mOptionConfig.getString("language");
 }
-
