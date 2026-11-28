@@ -1,4 +1,5 @@
 #include <SDL.h>
+#include <algorithm>
 #include <cassert>
 #include <memory>
 #include <string>
@@ -12,9 +13,12 @@
 #include "state/State.h"
 #include "state/LocalGameState.h"
 #include "DisplayLayout.h"
-#include "DuelMatch.h"
-#include "ScriptedInputSource.h"
-#include <cstdio>
+#include "DuelMatch.h"
+
+#include "ScriptedInputSource.h"
+
+#include <cstdio>
+
 
 static void key(SDL_Keycode code, bool repeat = false)
 {
@@ -61,34 +65,96 @@ static void benchmarkDifficulty()
                     int(weakSide), match.getScore(strongSide), match.getScore(weakSide));
     }
 }
-static void checkWeakBot()
-{
-    for (auto side : {LEFT_PLAYER, RIGHT_PLAYER})
-    {
-        DuelMatch match(false, "default.lua");
-        match.setPlayers(PlayerIdentity{}, PlayerIdentity{});
-        auto weak = std::make_shared<ScriptedInputSource>("scripts/reduced", side, 25, &match);
-        auto strong = std::make_shared<ScriptedInputSource>("scripts/reduced", side, 0, &match);
-        match.setInputSources(weak, strong);
-        auto state = match.getState();
-        state.logicState.isGameRunning = true;
-        state.logicState.isBallValid = true;
-        state.worldState.ballPosition = Vector2(side == LEFT_PLAYER ? 396 : 404, 345);
-        state.worldState.ballVelocity = Vector2(side == LEFT_PLAYER ? -8 : 8, 4);
-        match.setState(state);
-        const auto quick = strong->getNextInput().toPlayerInput(&match);
-        assert(quick.left || quick.right || quick.up);
-        for (int frame = 0; frame < 43; ++frame)
-        {
-            const auto slow = weak->getNextInput().toPlayerInput(&match);
-            assert(!slow.left && !slow.right && !slow.up);
-        }
-        const auto reacted = weak->getNextInput().toPlayerInput(&match);
-        assert(reacted.left || reacted.right || reacted.up);
-        std::printf("Default bot incoming return, side %d: Strong immediate; Weak after 43 frames.\n", int(side));
-    }
-}
-
+static void benchmarkBalanced()
+{
+    const auto scripts = FileSystem::getSingleton().enumerateFiles("scripts", ".lua");
+    assert(std::find(scripts.begin(), scripts.end(), "balanced") != scripts.end());
+    for (auto botSide : {LEFT_PLAYER, RIGHT_PLAYER})
+    {
+        for (int delay : {0, 13, 25})
+        {
+            DuelMatch match(false, "default.lua");
+            match.setPlayers(PlayerIdentity{}, PlayerIdentity{});
+            match.resetBall(botSide);
+            auto left = std::make_shared<ScriptedInputSource>(
+                botSide == LEFT_PLAYER ? "scripts/balanced" : "scripts/reduced",
+                LEFT_PLAYER, botSide == LEFT_PLAYER ? delay : 13, &match);
+            auto right = std::make_shared<ScriptedInputSource>(
+                botSide == RIGHT_PLAYER ? "scripts/balanced" : "scripts/reduced",
+                RIGHT_PLAYER, botSide == RIGHT_PLAYER ? delay : 13, &match);
+            left->setWaitTime(0);
+            right->setWaitTime(0);
+            match.setInputSources(left, right);
+            bool rallyStarted = false;
+            for (int frame = 0; frame < 9000 && match.winningPlayer() == NO_PLAYER; ++frame)
+            {
+                match.step();
+                rallyStarted = rallyStarted || match.getBallActive();
+            }
+            assert(rallyStarted);
+            const auto otherSide = botSide == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER;
+            std::printf("Balanced vs Reduced, side %d delay %d: %d-%d.\n", int(botSide), delay,
+                        match.getScore(botSide), match.getScore(otherSide));
+        }
+    }
+}
+
+static void checkWeakBot()
+
+{
+
+    for (auto side : {LEFT_PLAYER, RIGHT_PLAYER})
+
+    {
+
+        DuelMatch match(false, "default.lua");
+
+        match.setPlayers(PlayerIdentity{}, PlayerIdentity{});
+
+        auto weak = std::make_shared<ScriptedInputSource>("scripts/reduced", side, 25, &match);
+
+        auto strong = std::make_shared<ScriptedInputSource>("scripts/reduced", side, 0, &match);
+
+        match.setInputSources(weak, strong);
+
+        auto state = match.getState();
+
+        state.logicState.isGameRunning = true;
+
+        state.logicState.isBallValid = true;
+
+        state.worldState.ballPosition = Vector2(side == LEFT_PLAYER ? 396 : 404, 345);
+
+        state.worldState.ballVelocity = Vector2(side == LEFT_PLAYER ? -8 : 8, 4);
+
+        match.setState(state);
+
+        const auto quick = strong->getNextInput().toPlayerInput(&match);
+
+        assert(quick.left || quick.right || quick.up);
+
+        for (int frame = 0; frame < 43; ++frame)
+
+        {
+
+            const auto slow = weak->getNextInput().toPlayerInput(&match);
+
+            assert(!slow.left && !slow.right && !slow.up);
+
+        }
+
+        const auto reacted = weak->getNextInput().toPlayerInput(&match);
+
+        assert(reacted.left || reacted.right || reacted.up);
+
+        std::printf("Default bot incoming return, side %d: Strong immediate; Weak after 43 frames.\n", int(side));
+
+    }
+
+}
+
+
+
 int main(int argc, char** argv)
 {
     (void)argc;
@@ -97,8 +163,11 @@ int main(int argc, char** argv)
     FileSystem fs(argv[0]);
     fs.setWriteDir("/tmp/bv2-menu-test");
     fs.addToSearchPath("data");
-    checkWeakBot();
-    benchmarkDifficulty();
+    checkWeakBot();
+
+    benchmarkDifficulty();
+    benchmarkBalanced();
+
     UserConfig config;
     config.loadFile("config.xml");
     SpeedController speed(75);
@@ -246,36 +315,60 @@ int main(int argc, char** argv)
     tapGame(450,540); assert(renderer.getDisplayMode()==0); // Cancel restores.
     app.switchToState(std::unique_ptr<State>(new GraphicOptionsState())); screen(); screen();
     tapGame(480,44); assert(renderer.getDisplayMode()==1);
-    assert(savedBlobSkin(2) == BlobSkin::Classic);
-    tapGame(242,168); // Previous from Classic wraps to Samus.
-    tapGame(242,168); // Link.
-    tapGame(242,168); // Gradient.
-    tapGame(72,215);  // Separate top color screen.
-    tapGame(305,245); // Yellow region of the hue ring.
-    tapGame(267,247); // Near full saturation and brightness.
-    outputShot("/tmp/bv2-menu-test/color-wheel.bmp");
-    tapGame(474,516); // Done.
-    tapGame(280,215); // Separate belly color screen.
-    tapGame(565,231); // Red channel halfway.
-    tapGame(581,255); // Green near 148.
-    tapGame(665,282); // Full blue.
-    tapGame(474,516); // Done.
-    tapGame(85,265);  // Outline on for Player 1.
-    tapGame(502,168); // Right skin: Mario.
-    tapGame(502,168); // Right skin: Luigi, skipping retired Trail Crew.
+    assert(savedBlobSkin(2) == BlobSkin::Classic);
+
+    tapGame(242,168); // Previous from Classic wraps to Samus.
+
+    tapGame(242,168); // Link.
+
+    tapGame(242,168); // Gradient.
+
+    tapGame(72,215);  // Separate top color screen.
+
+    tapGame(305,245); // Yellow region of the hue ring.
+
+    tapGame(267,247); // Near full saturation and brightness.
+
+    outputShot("/tmp/bv2-menu-test/color-wheel.bmp");
+
+    tapGame(474,516); // Done.
+
+    tapGame(280,215); // Separate belly color screen.
+
+    tapGame(565,231); // Red channel halfway.
+
+    tapGame(581,255); // Green near 148.
+
+    tapGame(665,282); // Full blue.
+
+    tapGame(474,516); // Done.
+
+    tapGame(85,265);  // Outline on for Player 1.
+
+    tapGame(502,168); // Right skin: Mario.
+
+    tapGame(502,168); // Right skin: Luigi, skipping retired Trail Crew.
+
     tapGame(250,540);
     UserConfig displaySaved; displaySaved.loadFile("config.xml");
     assert(displaySaved.getInteger("display_mode",-1)==1);
-    assert(displaySaved.getInteger("left_blobby_color_r",-1)>220);
-    assert(displaySaved.getInteger("left_blobby_color_g",-1)>215);
-    assert(displaySaved.getInteger("left_blobby_color_b",-1)<30);
+    assert(displaySaved.getInteger("left_blobby_color_r",-1)>220);
+
+    assert(displaySaved.getInteger("left_blobby_color_g",-1)>215);
+
+    assert(displaySaved.getInteger("left_blobby_color_b",-1)<30);
+
     assert(displaySaved.getInteger("left_blobby_skin",-1)==static_cast<int>(BlobSkin::Gradient));
     const Color savedBelly(static_cast<unsigned>(displaySaved.getInteger("left_blobby_belly",-1)));
     assert(savedBelly.r >= 125 && savedBelly.r <= 130);
-    assert(savedBelly.g >= 146 && savedBelly.g <= 150 && savedBelly.b >= 253);
-    assert(displaySaved.getBool("left_blobby_outline"));
-    assert(!displaySaved.getBool("right_blobby_outline"));
-    assert(displaySaved.getInteger("right_blobby_skin",-1)==static_cast<int>(BlobSkin::GreenCap));
+    assert(savedBelly.g >= 146 && savedBelly.g <= 150 && savedBelly.b >= 253);
+
+    assert(displaySaved.getBool("left_blobby_outline"));
+
+    assert(!displaySaved.getBool("right_blobby_outline"));
+
+    assert(displaySaved.getInteger("right_blobby_skin",-1)==static_cast<int>(BlobSkin::GreenCap));
+
     app.switchToState(std::unique_ptr<State>(new GraphicOptionsState())); screen(); screen();
     assert(renderer.getDisplayMode()==1);
     outputShot("/tmp/bv2-menu-test/display-options.bmp");

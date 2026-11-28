@@ -6,6 +6,8 @@ Experimental native Switch 2 port of [Blobby Volley 2](https://github.com/daniel
 
 ## Switch 2 Edition
 
+Choose **Balanced** from the right player's **Human / Bot** options for a new single-player opponent. It waits for a reachable return, uses a moderate serve, and reads shots less often at weaker difficulty settings.
+
 [Download the complete release from GitHub](https://github.com/Galebourn/BV2SW2/releases/tag/switch2-edition-v1.1.1). Copy its `switch/blobby2` directory to the SD card and keep your existing `user` folder.
 
 - The stick and arrow buttons move focus one step per press. Release the direction before moving again. Holding Left or Right repeats while editing a slider.
