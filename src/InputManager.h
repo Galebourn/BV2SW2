@@ -75,6 +75,7 @@ class InputManager : public ObjectCounter<InputManager>
 		bool select() const;
 #ifdef BLOBBY_MODERN_UI
         bool menuBack() const { return mMenuBack; }
+        void repeatMenuSlider(bool enabled) { mRepeatMenuSlider = enabled; }
 #endif
 		bool exit() const; // extension for mouse included, so that right click = exit
 
@@ -107,6 +108,7 @@ class InputManager : public ObjectCounter<InputManager>
 	private:
 #ifdef BLOBBY_MODERN_UI
         bool mMenuBack = false;
+        bool mRepeatMenuSlider = false;
         bool mTouchPointer = false;
         bool mTouchHeld = false;
         long long mTouchFinger = 0;

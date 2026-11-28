@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include "IMGUI.h"
 
 /* includes */
+#include <algorithm>
 #include <queue>
 #include <cassert>
 
@@ -112,6 +113,9 @@ void IMGUI::begin()
     if (!mPreviousMenuItems.empty() && mInputManager->menuBack())
         mLastKeyAction = KeyAction::BACK;
     navigateMenu();
+    const bool sliderEditing = mEditing && std::any_of(mPreviousMenuItems.begin(), mPreviousMenuItems.end(),
+        [this](const MenuRect& item) { return item.id == mActiveButton && item.kind == SCROLLBAR; });
+    mInputManager->repeatMenuSlider(sliderEditing);
     mMenuItems.clear();
     mPointerClaimed = false;
 #endif
@@ -741,7 +745,8 @@ void IMGUI::resetSelection()
     mPreviousMenuItems.clear();
     mBackButton = -1;
     mEditing = false;
-    mLastKeyAction = KeyAction::NONE;
+    mInputManager->repeatMenuSlider(false);
+    mBackButton = KeyAction::NONE;
     mPointerClaimed = true;
     SDL_StopTextInput();
 #endif

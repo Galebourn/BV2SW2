@@ -13,10 +13,11 @@
 #include "state/LocalGameState.h"
 #include "DisplayLayout.h"
 
-static void key(SDL_Keycode code)
+static void key(SDL_Keycode code, bool repeat = false)
 {
     SDL_Event event{};
     event.type = SDL_KEYDOWN;
+    event.key.repeat = repeat;
     event.key.keysym.sym = code;
     SDL_PushEvent(&event);
 }
@@ -134,7 +135,9 @@ int main(int argc, char** argv)
     assert(savedEnabled.getBool("rumble",false));
     key(SDLK_ESCAPE); screen();
     assert(std::string(app.getCurrenStateName())=="MainMenuState");
-    screen(); key(SDLK_DOWN); screen(); key(SDLK_RETURN); screen();
+    screen(); key(SDLK_DOWN); screen();
+    key(SDLK_DOWN, true); screen(); // Holding Down cannot skip Options.
+    key(SDLK_RETURN); screen();
     assert(std::string(app.getCurrenStateName())=="OptionState");
     app.switchToState(std::unique_ptr<State>(new MainMenuState()));
     screen(); screen(); key(SDLK_RETURN); screen();

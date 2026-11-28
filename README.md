@@ -1,8 +1,16 @@
-# Blobby Volley 2 for Switch 2 / kaiHEN
+# Blobby Volley 2 Switch 2 Edition
 
 Experimental native Switch 2 port of [Blobby Volley 2](https://github.com/danielknobe/blobbyvolley2).
 
 **The initial build runs on Switch 2 hardware, as confirmed by its tester. The controller/menu update below is compiled and regression-tested; hardware confirmation of the update is pending. LAN and online play remain untested.**
+
+## Switch 2 Edition
+
+[Download the complete release from GitHub](https://github.com/Galebourn/BV2SW2/releases/tag/switch2-edition-v1.1.1). Copy its `switch/blobby2` directory to the SD card and keep your existing `user` folder.
+
+- The stick and arrow buttons move focus one step per press. Release the direction before moving again. Holding Left or Right repeats while editing a slider.
+- **Options → Graphic Options** offers per-player color swatches, costume previews, and a **Gradient** skin. Set the **Top** and **Belly** independently with swatches or full RGB sliders.
+- **Options → Misc → Background** includes ten courts, including Fountain Beach, Palm Shore, Harbor Island and Violet Spire. The reusable transparent net artwork is in `data/backgrounds/standard-net.png`.
 
 ## Display modes update — 26 November 2026
 

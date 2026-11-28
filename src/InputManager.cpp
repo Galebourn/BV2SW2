@@ -172,6 +172,11 @@ void InputManager::updateInput()
 				break;
 			case SDL_KEYDOWN:
 				mLastActionKey = event.key.keysym.sym;
+#ifdef BLOBBY_MODERN_UI
+                if (event.key.repeat && (mLastActionKey == SDLK_UP || mLastActionKey == SDLK_DOWN ||
+                    (!mRepeatMenuSlider && (mLastActionKey == SDLK_LEFT || mLastActionKey == SDLK_RIGHT))))
+                    break;
+#endif
 				switch (event.key.keysym.sym)
 				{
 					case SDLK_UP:
@@ -396,7 +401,7 @@ void InputManager::updateMenuNavigation()
         if(x==0 && y==0 && (std::abs(f.x)>=8000 || std::abs(f.y)>=8000)) { x=f.x; y=f.y; }
     }
     using D = MenuNavigation::Direction;
-    const D direction = mMenuNavigation.update(x, y, dpad, SDL_GetTicks());
+    const D direction = mMenuNavigation.update(x, y, dpad, SDL_GetTicks(), mRepeatMenuSlider);
     if (direction != D::None)
     {
         mUp = direction == D::Up;
