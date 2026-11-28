@@ -140,6 +140,7 @@ void BlobbyApp::setupRenderManager(const IUserConfigReader& config) {
         const std::string prefix = side == LEFT_PLAYER ? "left_blobby_color_" : "right_blobby_color_";
         const Color top(config.getInteger(prefix + "r"), config.getInteger(prefix + "g"),
                         config.getInteger(prefix + "b"));
+        mRenderMgr->setBlobOutline(side, config.getBool(blobOutlineSetting(side)));
         mRenderMgr->setBlobSkin(side, savedBlobSkin(config.getInteger(blobSkinSetting(side))), top,
                                Color(static_cast<unsigned>(config.getInteger(blobBellySetting(side), 0xff9435))));
     }

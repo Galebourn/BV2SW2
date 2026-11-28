@@ -73,6 +73,7 @@ std::unique_ptr<InputDevice> InputManager::beginGame(PlayerSide side)
         PlayerInputAbs transferInput() override { return mInputManager->controllers().input(player); }
     };
     mControllers.ensurePlayer(side);
+    mControllers.blockHeldJump(side);
     return std::unique_ptr<InputDevice>(new NativeInput(this,side));
 #endif
 	// Move Mouse to center of window

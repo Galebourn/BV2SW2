@@ -79,7 +79,8 @@ class IMGUI : public ObjectCounter<IMGUI>
 		bool doEditbox(int id, const Vector2& position, unsigned length, std::string& text, unsigned& cpos, unsigned int flags = TF_NORMAL, bool force_active = false);
 		SelectBoxAction doSelectbox(int id, const Vector2& pos1, const Vector2& pos2, const std::vector<std::string>& entries, unsigned& selected, unsigned int flags = TF_NORMAL);
 		void doChatbox(int id, const Vector2& pos1, const Vector2& pos2, const std::vector<std::string>& entries, unsigned& selected, const std::vector<bool>& local, unsigned int flags = TF_NORMAL);
-		bool doBlob(int id, const Vector2& position, const Color& col, BlobSkin skin = BlobSkin::Classic, Color belly = Color());
+		bool doBlob(int id, const Vector2& position, const Color& col, BlobSkin skin = BlobSkin::Classic, Color belly = Color(), bool outline = false);
+        void doColorWheel(const Vector2& center, float hue, float sat, float value);
 
 		bool usingCursor() const;
 		void doInactiveMode(bool inactive) {

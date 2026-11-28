@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #pragma once
 
 #include "BlobSkin.h"
+#include "ColorWheel.h"
 #include "Color.h"
 
 #include "Global.h"
@@ -74,8 +75,15 @@ private:
 	int mR1, mG1, mB1, mR2, mG2, mB2;
     BlobSkin mSkins[2]{};
     Color mBellies[2];
-    bool mEditBelly[2]{};
-    bool mEditRgb[2]{};
+    bool mOutlines[2]{};
+    int mColorPlayer = -1;
+    bool mBellyPicker = false;
+    int mWheelDrag = 0;
+    Color mOriginalPickerColor;
+    ColorWheelValue mPicker{};
+    void openColorPicker(int player, bool belly);
+    void stepColorPicker();
+    void stepConsoleGraphics();
 	bool mLeftMorphing, mRightMorphing;
 	bool mShowShadow;
     int mDisplayMode=0, mOriginalDisplayMode=0;

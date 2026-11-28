@@ -48,7 +48,9 @@ class RenderManagerSDL : public RenderManager
 		void drawText(const std::string& text, Vector2 position, unsigned int flags = TF_NORMAL) override;
 		void drawImage(const std::string& filename, Vector2 position, Vector2 size) override;
 		void drawOverlay(float opacity, Vector2 pos1, Vector2 pos2, Color col) override;
-		void drawBlob(const Vector2& pos, const Color& col, BlobSkin skin, Color belly) override;
+		void drawBlob(const Vector2& pos, const Color& col, BlobSkin skin, Color belly, bool outline) override;
+        void drawColorWheel(const Vector2& center, float hue, float sat, float value) override;
+        void setBlobOutline(int player, bool outline) override { mOutline[player] = outline; }
         void setBlobSkin(int player, BlobSkin skin, Color top, Color belly) override;
 		void drawParticle(const Vector2& pos, int player) override;
 		void drawGame(const DuelMatchState& gameState) override;
@@ -84,7 +86,12 @@ class RenderManagerSDL : public RenderManager
             std::array<SDL_Texture*, 5> frames{};
         };
         GradientFrames mGradients[MAX_PLAYERS * 2];
-        bool drawCostume(BlobSkin skin, int frame, SDL_Rect position, int slot, Color top, Color belly);
+        bool mOutline[MAX_PLAYERS]{};
+        SDL_Texture* mHueWheel = nullptr;
+        SDL_Texture* mColorSquare = nullptr;
+        int mSquareHue = -1;
+        void drawBlobTexture(SDL_Texture* texture, SDL_Rect position, bool outline);
+        bool drawCostume(BlobSkin skin, int frame, SDL_Rect position, int slot, Color top, Color belly, bool outline);
 		std::vector<SDL_Surface*> mStandardBlobShadow;
 		SDL_Surface* mStandardBlobBlood;
 		std::vector<DynamicColoredTexture> mLeftBlob;

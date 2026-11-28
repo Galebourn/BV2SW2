@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 /* header include */
 #include "RenderManagerSDL.h"
 #include "DisplayLayout.h"
+#include "ColorWheel.h"
 
 /* includes */
 #include "FileExceptions.h"
@@ -84,7 +85,7 @@ std::unique_ptr<RenderManager> RenderManager::createRenderManagerSDL()
 
 namespace
 {
-constexpr int capHeight = 12;
+constexpr int capHeight = 16;
 
 enum class CostumeCut { Overalls, Gala, Stage, Tie, Shell, Tunic, Armor, Gradient };
 struct Costume
@@ -95,7 +96,6 @@ struct Costume
 
 const Costume costumes[costumeCount] = {
     {CostumeCut::Overalls, {239,49,54}, {42,113,225}, {255,203,67}},
-    {CostumeCut::Overalls, {56,175,106}, {119,78,184}, {255,203,67}},
     {CostumeCut::Overalls, {62,198,72}, {26,62,165}, {255,216,76}},
     {CostumeCut::Overalls, {255,215,28}, {174,62,185}, {245,248,245}},
     {CostumeCut::Overalls, {144,69,209}, {46,38,82}, {255,206,75}},
@@ -152,46 +152,80 @@ SDL_Texture* makeCostumeFrame(SDL_Renderer* renderer, const SDL_Surface& source,
                 const int height = (bodyY - headY) * 100 / (source.h - headY);
                 const int offset = std::abs(dx);
                 Color fabric = style.top;
+                const Color lining = mixColor(style.top, Color(29,24,41), 48);
+                const Color piping = mixColor(style.bottom, Color(255,243,210), 30);
                 switch (style.cut)
                 {
-                    case CostumeCut::Overalls:
+                    case CostumeCut::Overalls: {
                         if (height >= 70 || (height >= 54 && offset <= 23) ||
                             (height >= 40 && offset >= 12 && offset <= 19))
                             fabric = style.bottom;
-                        if ((offset - 16) * (offset - 16) + (height - 57) * (height - 57) <= 9)
-                            fabric = style.accent;
+                        if ((height == 70 && offset > 22) || (offset == 20 && height >= 45 && height < 56))
+                            fabric = piping;
+                        if (height > 67 && height < 80 && offset < 10 && (offset == 9 || height == 79))
+                            fabric = piping;
+                        const int buttonDistance = (offset - 16) * (offset - 16) + (height - 57) * (height - 57);
+                        if (buttonDistance <= 13)
+                            fabric = buttonDistance <= 8 ? style.accent : lining;
+                        if (offset == 15 && height == 56)
+                            fabric = Color(255,250,219);
                         break;
+                    }
                     case CostumeCut::Gala:
                         if ((height >= 56 && height < 63) || height >= 85)
                             fabric = style.bottom;
-                        if (offset + std::abs(height - 46) <= 7)
-                            fabric = style.accent;
+                        if (height == 63 || height == 85 || height == 92)
+                            fabric = piping;
+                        if (height > 64 && offset == (height - 58) / 3)
+                            fabric = mixColor(style.top, style.bottom, 30);
+                        if (offset + std::abs(height - 46) <= 9)
+                            fabric = offset + std::abs(height - 46) <= 6 ? style.accent : piping;
+                        if (offset <= 2 && height >= 43 && height <= 45)
+                            fabric = Color(246,252,250);
                         break;
                     case CostumeCut::Stage:
                         if (height >= 72 + offset % 9)
                             fabric = style.bottom;
                         if (std::abs(height - (32 + offset / 2)) <= 3)
                             fabric = style.accent;
+                        if (std::abs(height - (32 + offset / 2)) == 4 || (height == 89 && offset >= 8))
+                            fabric = piping;
+                        if ((dx + 13)*(dx + 13) + (height - 44)*(height - 44) < 11)
+                            fabric = Color(243,209,241);
                         break;
                     case CostumeCut::Tie:
-                        if (offset < 20 && height >= 30)
+                        if (offset * offset * 54 + (height - 57)*(height - 57) * 23 < 24000)
                             fabric = style.bottom;
+                        if (fabric == style.top && height > 28 && (x * 3 + height * 5) % 17 < 4)
+                            fabric = mixColor(style.top, lining, 28);
                         if ((height >= 33 && height <= 41 && offset < 6) ||
                             (height > 41 && height < 70 && offset < 3 + (height - 41) / 5))
-                            fabric = style.accent;
+                            fabric = height > 53 && dx < 0 ? mixColor(style.accent, lining, 25) : style.accent;
+                        if (height == 38 && offset < 4)
+                            fabric = mixColor(style.accent, Color(255,204,136), 40);
                         break;
                     case CostumeCut::Shell:
                         if (offset > 16 + height / 10 || height >= 85)
+                        {
                             fabric = style.bottom;
+                            if ((height + offset / 3) % 15 <= 1)
+                                fabric = piping;
+                        }
                         else if (height >= 33 && offset < 16 && (height % 13 < 3))
                             fabric = style.accent;
+                        if (height > 23 && height < 28 && offset > 11)
+                            fabric = Color(178,63,35);
                         break;
                     case CostumeCut::Tunic:
                         if (height >= 60 && height <= 68)
                             fabric = offset < 6 ? style.accent : style.bottom;
+                        if (height >= 62 && height <= 66 && offset < 3)
+                            fabric = style.bottom;
                         else if (height >= 34 && height < 58 && std::abs(dx - (height - 46)) < 3)
                             fabric = style.bottom;
-                        else if (height >= 88)
+                        if (height == 72 || height == 83 || (height > 68 && offset == 9))
+                            fabric = mixColor(style.top, Color(177,204,106), 43);
+                        if (height >= 88)
                             fabric = style.bottom;
                         break;
                     case CostumeCut::Armor:
@@ -206,7 +240,11 @@ SDL_Texture* makeCostumeFrame(SDL_Renderer* renderer, const SDL_Surface& source,
                         {
                             fabric = style.bottom;
                             if ((height + offset / 3) % 17 <= 2)
-                                fabric = Color(135,65,47);
+                                fabric = Color(118,51,39);
+                            else if ((height + offset / 3) % 17 <= 4)
+                                fabric = piping;
+                            if (height > 57 && height < 70 && (offset > 20 && offset < 23))
+                                fabric = style.accent;
                         }
                         break;
                     case CostumeCut::Gradient:
@@ -224,7 +262,9 @@ SDL_Texture* makeCostumeFrame(SDL_Renderer* renderer, const SDL_Surface& source,
             const int brim = dx * dx * 100 / (29 * 29) + brimY * brimY * 100 / (4 * 4);
             if (style.cut == CostumeCut::Overalls && ((capY <= 5 && crown <= 100) || brim <= 100))
             {
-                const int shade = brim <= 100 ? 176 : 247 - (capY + 11) * 3;
+                const int sheen = std::max(0, 18 - std::abs(dx + 8) * 2);
+                const int shade = brim <= 100 ? (brimY <= -1 ? 224 : 173) :
+                                  std::min(255, 245 - (capY + 11) * 3 + sheen);
                 pixel = {Uint8(style.top.r * shade / 255), Uint8(style.top.g * shade / 255),
                          Uint8(style.top.b * shade / 255), 255};
             }
@@ -232,15 +272,28 @@ SDL_Texture* makeCostumeFrame(SDL_Renderer* renderer, const SDL_Surface& source,
                 capY >= -11 + std::min(std::abs(dx + 13), std::min(std::abs(dx), std::abs(dx - 13))) &&
                 capY <= 4)
             {
-                const Color band = style.accent;
+                Color band = mixColor(style.accent, Color(255,235,163), 56);
+                if (capY >= 2)
+                    band = mixColor(band, Color(68,65,88), 26);
+                if (std::abs(dx) + std::abs(capY + 3) < 4)
+                    band = style.accent;
                 pixel = {band.r, band.g, band.b, 255};
             }
-            if (style.cut == CostumeCut::Tunic && dx >= -21 && dx <= 28 &&
-                capY >= -11 + std::abs(dx - 6) / 3 && capY <= 3 + dx / 9)
+            // An asymmetric, folded cloth hood with a pointed drooping tail.
+            if (style.cut == CostumeCut::Tunic && dx >= -23 && dx <= 34)
             {
-                const int shade = capY >= 0 ? 183 : 234;
-                pixel = {Uint8(style.top.r * shade / 255), Uint8(style.top.g * shade / 255),
-                         Uint8(style.top.b * shade / 255), 255};
+                const int top = dx < 4 ? -14 + (4-dx)*(4-dx)/72 : -14 + (dx-4)*(dx-4)/42;
+                const int bottom = dx < 13 ? 3 + dx/8 : 5 + (dx-13)/7;
+                if (capY >= top && capY <= bottom)
+                {
+                    const Color seam = mixColor(style.top, Color(191,207,119), 38);
+                    const int fold = -5 + std::max(0, dx)/4;
+                    const Color fabric = std::abs(capY - fold) <= 1 ? seam :
+                                         capY >= bottom-3 ? Color(39,79,41) : style.top;
+                    const int shade = std::min(255, 223 + std::max(0, 22 - std::abs(dx+7)));
+                    pixel = {Uint8(fabric.r * shade / 255), Uint8(fabric.g * shade / 255),
+                             Uint8(fabric.b * shade / 255), 255};
+                }
             }
             row[x] = pixel;
         }
@@ -560,6 +613,8 @@ RenderManagerSDL::~RenderManagerSDL()
         for (auto* texture : gradient.frames)
             if (texture)
                 SDL_DestroyTexture(texture);
+    if (mHueWheel) SDL_DestroyTexture(mHueWheel);
+    if (mColorSquare) SDL_DestroyTexture(mColorSquare);
     SDL_DestroyRenderer(mRenderer);
 	SDL_DestroyWindow(mWindow);
 }
@@ -759,6 +814,70 @@ void RenderManagerSDL::drawOverlay(float opacity, Vector2 pos1, Vector2 pos2, Co
 	SDL_RenderCopy(mRenderer, mOverlayTexture, nullptr, &ovRect);
 }
 
+void RenderManagerSDL::drawColorWheel(const Vector2& center, float hue, float sat, float value)
+{
+    SDL_SetRenderTarget(mRenderer, mRenderTarget);
+    constexpr int diameter = colorWheelRadius * 2;
+    constexpr int squareSize = colorSquareHalf * 2;
+    const int cx = std::lround(center.x), cy = std::lround(center.y);
+    if (!mHueWheel)
+    {
+        mHueWheel = SDL_CreateTexture(mRenderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC,
+                                      diameter, diameter);
+        if (mHueWheel)
+        {
+            std::vector<SDL_Color> pixels(diameter * diameter);
+            for (int y = 0; y < diameter; ++y)
+                for (int x = 0; x < diameter; ++x)
+                {
+                    const float dx = x - colorWheelRadius + 0.5f, dy = y - colorWheelRadius + 0.5f;
+                    const float radius = std::sqrt(dx * dx + dy * dy);
+                    const float alpha = colorUnit(std::min(colorWheelRadius - radius, radius - colorWheelInnerRadius));
+                    const auto rgb = wheelColor({wheelHue(dx, dy), 1, 1});
+                    pixels[y * diameter + x] = {rgb.r, rgb.g, rgb.b, Uint8(alpha * 255)};
+                }
+            SDL_UpdateTexture(mHueWheel, nullptr, pixels.data(), diameter * sizeof(SDL_Color));
+            SDL_SetTextureBlendMode(mHueWheel, SDL_BLENDMODE_BLEND);
+        }
+    }
+    if (!mColorSquare)
+        mColorSquare = SDL_CreateTexture(mRenderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING,
+                                         squareSize, squareSize);
+    const int hueIndex = static_cast<int>(hue);
+    if (mColorSquare && hueIndex != mSquareHue)
+    {
+        std::vector<SDL_Color> pixels(squareSize * squareSize);
+        for (int y = 0; y < squareSize; ++y)
+            for (int x = 0; x < squareSize; ++x)
+            {
+                const auto rgb = wheelColor({static_cast<float>(hueIndex), x / (squareSize - 1.0f),
+                                             1 - y / (squareSize - 1.0f)});
+                pixels[y * squareSize + x] = {rgb.r, rgb.g, rgb.b, 255};
+            }
+        if (SDL_UpdateTexture(mColorSquare, nullptr, pixels.data(), squareSize * sizeof(SDL_Color)) == 0)
+            mSquareHue = hueIndex;
+    }
+    const SDL_Rect wheel{cx - colorWheelRadius, cy - colorWheelRadius, diameter, diameter};
+    const SDL_Rect square{cx - colorSquareHalf, cy - colorSquareHalf, squareSize, squareSize};
+    if (mHueWheel) SDL_RenderCopy(mRenderer, mHueWheel, nullptr, &wheel);
+    if (mColorSquare) SDL_RenderCopy(mRenderer, mColorSquare, nullptr, &square);
+
+    const float radians = hue * 0.01745329252f;
+    const int radius = (colorWheelRadius + colorWheelInnerRadius) / 2;
+    const SDL_Rect hueMarker{cx + int(std::sin(radians) * radius) - 5,
+                             cy - int(std::cos(radians) * radius) - 5, 11, 11};
+    const SDL_Rect svMarker{square.x + int(sat * (squareSize - 1)) - 4,
+                            square.y + int((1-value) * (squareSize - 1)) - 4, 9, 9};
+    SDL_SetRenderDrawColor(mRenderer, 15, 18, 25, 255);
+    SDL_RenderDrawRect(mRenderer, &hueMarker);
+    SDL_RenderDrawRect(mRenderer, &svMarker);
+    const SDL_Rect innerHue{hueMarker.x+1,hueMarker.y+1,hueMarker.w-2,hueMarker.h-2};
+    const SDL_Rect innerSv{svMarker.x+1,svMarker.y+1,svMarker.w-2,svMarker.h-2};
+    SDL_SetRenderDrawColor(mRenderer, 255, 255, 255, 255);
+    SDL_RenderDrawRect(mRenderer, &innerHue);
+    SDL_RenderDrawRect(mRenderer, &innerSv);
+}
+
 void RenderManagerSDL::setBlobSkin(int player, BlobSkin skin, Color top, Color belly)
 {
     mBlobSkins[player] = skin;
@@ -766,9 +885,9 @@ void RenderManagerSDL::setBlobSkin(int player, BlobSkin skin, Color top, Color b
     mBlobBellies[player] = belly;
 }
 
-bool RenderManagerSDL::drawCostume(BlobSkin skin, int frame, SDL_Rect position, int slot, Color top, Color belly)
+bool RenderManagerSDL::drawCostume(BlobSkin skin, int frame, SDL_Rect position, int slot, Color top, Color belly, bool outline)
 {
-    if (skin == BlobSkin::Classic)
+    if (skin == BlobSkin::Classic || skin == BlobSkin::RetiredTrailCrew)
         return false;
     SDL_Texture* texture;
     if (skin == BlobSkin::Gradient)
@@ -794,21 +913,39 @@ bool RenderManagerSDL::drawCostume(BlobSkin skin, int frame, SDL_Rect position, 
     else
     {
         // Gradient keeps its saved numeric ID, but has no preset texture slot.
-        const int costume = static_cast<int>(skin) - 1 - (skin > BlobSkin::Gradient);
+        const int costume = static_cast<int>(skin) - 1 - (skin > BlobSkin::RetiredTrailCrew) - (skin > BlobSkin::Gradient);
         texture = mCostumeFrames[costume][frame];
     }
     if (!texture)
         return false;
     position.y -= capHeight;
     position.h += capHeight;
-    SDL_RenderCopy(mRenderer, texture, nullptr, &position);
+    drawBlobTexture(texture, position, outline);
     return true;
 }
 
-void RenderManagerSDL::drawBlob(const Vector2& pos, const Color& col, BlobSkin skin, Color belly)
+void RenderManagerSDL::drawBlobTexture(SDL_Texture* texture, SDL_Rect position, bool outline)
+{
+    if (outline)
+    {
+        SDL_SetTextureColorMod(texture, 18, 18, 22);
+        for (int dy = -2; dy <= 2; dy += 2)
+            for (int dx = -2; dx <= 2; dx += 2)
+            {
+                SDL_Rect edge = position;
+                edge.x += dx;
+                edge.y += dy;
+                SDL_RenderCopy(mRenderer, texture, nullptr, &edge);
+            }
+        SDL_SetTextureColorMod(texture, 255, 255, 255);
+    }
+    SDL_RenderCopy(mRenderer, texture, nullptr, &position);
+}
+
+void RenderManagerSDL::drawBlob(const Vector2& pos, const Color& col, BlobSkin skin, Color belly, bool outline)
 {
     SDL_SetRenderTarget(mRenderer,mRenderTarget);
-    if (drawCostume(skin, 0, blobRect(pos), MAX_PLAYERS + (pos.x >= 400), col, belly))
+    if (drawCostume(skin, 0, blobRect(pos), MAX_PLAYERS + (pos.x >= 400), col, belly, outline))
         return;
 	SDL_Rect position;
 	position.x = (int)lround(pos.x);
@@ -829,13 +966,13 @@ void RenderManagerSDL::drawBlob(const Vector2& pos, const Color& col, BlobSkin s
 	if(toDraw == 1)
 	{
 		SDL_QueryTexture(mRightBlob[0].mSDLsf, nullptr, nullptr, &position.w, &position.h);
-		SDL_RenderCopy(mRenderer, mRightBlob[0].mSDLsf, nullptr, &position);
+		drawBlobTexture(mRightBlob[0].mSDLsf, position, outline);
 		toDraw = 0;
 	}
 	else
 	{
 		SDL_QueryTexture(mLeftBlob[0].mSDLsf, nullptr, nullptr, &position.w, &position.h);
-		SDL_RenderCopy(mRenderer, mLeftBlob[0].mSDLsf, nullptr, &position);
+		drawBlobTexture(mLeftBlob[0].mSDLsf, position, outline);
 		toDraw = 1;
 	}
 }
@@ -949,13 +1086,13 @@ void RenderManagerSDL::drawGame(const DuelMatchState& gameState)
 	// Drawing left blob
 	position = blobRect(gameState.getBlobPosition(LEFT_PLAYER));
 	if (!drawCostume(mBlobSkins[LEFT_PLAYER], leftFrame, position, LEFT_PLAYER,
-                     mBlobTops[LEFT_PLAYER], mBlobBellies[LEFT_PLAYER]))
-        SDL_RenderCopy(mRenderer, mLeftBlob[leftFrame].mSDLsf, nullptr, &position);
+                     mBlobTops[LEFT_PLAYER], mBlobBellies[LEFT_PLAYER], mOutline[LEFT_PLAYER]))
+        drawBlobTexture(mLeftBlob[leftFrame].mSDLsf, position, mOutline[LEFT_PLAYER]);
 
 	// Drawing right blob
 	position = blobRect(gameState.getBlobPosition(RIGHT_PLAYER));
 	if (!drawCostume(mBlobSkins[RIGHT_PLAYER], rightFrame, position, RIGHT_PLAYER,
-                     mBlobTops[RIGHT_PLAYER], mBlobBellies[RIGHT_PLAYER]))
-        SDL_RenderCopy(mRenderer, mRightBlob[rightFrame].mSDLsf, nullptr, &position);
+                     mBlobTops[RIGHT_PLAYER], mBlobBellies[RIGHT_PLAYER], mOutline[RIGHT_PLAYER]))
+        drawBlobTexture(mRightBlob[rightFrame].mSDLsf, position, mOutline[RIGHT_PLAYER]);
 }
 

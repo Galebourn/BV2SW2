@@ -79,6 +79,7 @@ class ScriptedInputSource : public InputSource, public IScriptableComponent
 
 		// artificial reaction delay data
 		int mReactionTime = 0;
+        bool mBallWasOnOwnSide = false;
 		int mRoundStepCounter = 0;
 		int mOldOppTouches = 0;
 		int mOldOwnTouches = 0;

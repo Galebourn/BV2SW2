@@ -62,7 +62,7 @@ class RenderManagerGL2D : public RenderManager
 		void drawText(const std::string& text, Vector2 position, unsigned int flags = TF_NORMAL) override;
 		void drawImage(const std::string& filename, Vector2 position, Vector2 size) override;
 		void drawOverlay(float opacity, Vector2 pos1, Vector2 pos2, Color col) override;
-		void drawBlob(const Vector2& pos, const Color& col, BlobSkin skin, Color belly) override;
+		void drawBlob(const Vector2& pos, const Color& col, BlobSkin skin, Color belly, bool outline) override;
 		void startDrawParticles() override;
 		void drawParticle(const Vector2& pos, int player) override;
 		void endDrawParticles() override;

@@ -13,6 +13,10 @@ int main() {
     // Join order, not slot order, determines player and rumble routing.
     fakePads[3].sticks[1].y=20000; fakePads[3].buttons=1ULL<<2;
     pads.update(); assert(pads.input(LEFT_PLAYER).right && pads.input(LEFT_PLAYER).jump);
+    pads.blockHeldJump(LEFT_PLAYER);
+    pads.update(); assert(pads.input(LEFT_PLAYER).right && !pads.input(LEFT_PLAYER).jump);
+    fakePads[3].buttons=0; pads.update(); assert(!pads.input(LEFT_PLAYER).jump);
+    fakePads[3].buttons=1ULL<<2; pads.update(); assert(pads.input(LEFT_PLAYER).jump);
     pads.hit(LEFT_PLAYER); assert(vibrations.size()==1 && vibrations.back().id==3);
     fakeTicks=64; pads.update(); assert(vibrations.size()==1);
     fakeTicks=65; pads.update(); assert(vibrations.size()==2 && vibrations.back().amplitude==0);

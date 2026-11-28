@@ -85,13 +85,20 @@ PlayerInputAbs ScriptedInputSource::getNextInput()
 		state.swapSides();
 	}
 
+    // High delay values are the Weak end of the slider. Give those bots a
+    // real recovery window when an incoming ball crosses the center line.
+    const bool ballOnOwnSide = state.getBallPosition().x < 400;
+    if (ballOnOwnSide && !mBallWasOnOwnSide && mMatch->getBallActive() && mDifficulty >= 17)
+        setInputDelay(2 * (12 + 4 * (mDifficulty - 17)));
+    mBallWasOnOwnSide = ballOnOwnSide;
+
 	// if the ball is on the bots side, decrease the error timers more quickly.
 	// if we did not do this, then the difficulty would have almost no effect on
 	// any plays made by the player from the back of their half, as the counters
 	// would have reached zero by the time the ball arrives at the bot's half. This
 	// way, we can give the counters larger initial values, and still don't get completely
 	// stupid play.
-	if(state.getBallPosition().x < 400) {
+	if(ballOnOwnSide) {
 		--mBallPosErrorTimer;
 		--mReactionTime;
 	}
@@ -205,7 +212,7 @@ PlayerInputAbs ScriptedInputSource::getNextInput()
 		// it really is. This will result in it standing further to the net in reality, and being
 		// less likely to play aggressive.
 		std::uniform_int_distribution<int> dice{0, 100};
-		if( dice(mRandom) < (mDifficulty - 15) * 8 && mSide == LEFT_PLAYER ) {
+		if( dice(mRandom) < (mDifficulty - 15) * 8 ) {
 			std::uniform_real_distribution<float> error_dist{0.f, BALL_RADIUS};
 			mBlobPosError = -error_dist( mRandom );
 		} else {

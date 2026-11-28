@@ -19,6 +19,7 @@ class SwitchControllers {
         int handleCount = 0;
         u32 style = 0, pulseStart = 0;
         bool pulsing = false;
+        bool jumpBlocked = false;
     };
     std::array<Slot,9> slots;
     std::array<int,2> players{{-1,-1}};
@@ -50,11 +51,12 @@ public:
             padUpdate(&s.pad);
             const u32 style=padIsConnected(&s.pad) ? padGetStyleSet(&s.pad) : 0;
             if(style!=s.style) { stop(s); s.handleCount=0; s.style=style; s.previous={}; }
-            if(!style) { s.frame={}; continue; }
+            if(!style) { s.frame={}; s.jumpBlocked=false; continue; }
             const auto layout=(style&HidNpadStyleTag_NpadJoyLeft) ? ControllerLayout::LeftSingle :
                 (style&HidNpadStyleTag_NpadJoyRight) ? ControllerLayout::RightSingle : ControllerLayout::Full;
             const auto l=padGetStickPos(&s.pad,0), r=padGetStickPos(&s.pad,1);
             s.frame=mapController(layout,l.x,l.y,r.x,r.y,padGetButtons(&s.pad));
+            if(!s.frame.select) s.jumpBlocked=false;
             if(s.pulsing && u32(now-s.pulseStart)>=65) stop(s);
         }
     }
@@ -109,11 +111,16 @@ public:
         }
     }
     void pairControllers() { resetPlayers(); restorePairs(); for(int i=0;i<8;++i) hidSetNpadJoyAssignmentModeDual(id(i)); }
+    void blockHeldJump(PlayerSide side) {
+        const int i = players[side];
+        if (connected(i) && slots[i].frame.select)
+            slots[i].jumpBlocked = true;
+    }
     PlayerInputAbs input(PlayerSide side) const {
         if(side!=LEFT_PLAYER && side!=RIGHT_PLAYER) return {};
         const int i=players[side]; if(!connected(i)) return {};
         const auto& f=slots[i].frame;
-        return {f.x < -10000 || bool(f.dpad&1),f.x > 10000 || bool(f.dpad&4),f.select};
+        return {f.x < -10000 || bool(f.dpad&1),f.x > 10000 || bool(f.dpad&4),f.select && !slots[i].jumpBlocked};
     }
     void hit(PlayerSide side) {
         if(!enabled || (side!=LEFT_PLAYER && side!=RIGHT_PLAYER)) return;

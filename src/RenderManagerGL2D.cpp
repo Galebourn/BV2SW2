@@ -489,7 +489,7 @@ void RenderManagerGL2D::drawOverlay(float opacity, Vector2 pos1, Vector2 pos2, C
 	glEnd();
 }
 
-void RenderManagerGL2D::drawBlob(const Vector2& pos, const Color& col, BlobSkin, Color)
+void RenderManagerGL2D::drawBlob(const Vector2& pos, const Color& col, BlobSkin, Color, bool)
 {
 	glEnable(GL_TEXTURE_2D);
 	glEnable(GL_ALPHA_TEST);

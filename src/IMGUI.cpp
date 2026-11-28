@@ -43,6 +43,7 @@ enum ObjectType
 	SELECTBOX,
 	ACTIVESELECTBOX,
 	BLOB,
+    COLOR_WHEEL,
 	CHAT,
 	ACTIVECHAT
 };
@@ -56,6 +57,7 @@ struct QueueObject
 	Color col;
     BlobSkin skin = BlobSkin::Classic;
     Color belly;
+    bool outline = false;
 	float alpha;
 	std::string text;
 	std::vector<std::string> entries;
@@ -314,7 +316,10 @@ void IMGUI::end(RenderManager& renderer)
 				break;
 
 			case BLOB:
-				renderer.drawBlob(obj.pos1, obj.col, obj.skin, obj.belly);
+				renderer.drawBlob(obj.pos1, obj.col, obj.skin, obj.belly, obj.outline);
+                break;
+            case COLOR_WHEEL:
+                renderer.drawColorWheel(obj.pos1, obj.pos2.x, obj.pos2.y, obj.alpha);
 				break;
 
 			default:
@@ -1321,7 +1326,7 @@ void IMGUI::doChatbox(int id, const Vector2& pos1, const Vector2& pos2, const st
 }
 
 
-bool IMGUI::doBlob(int id, const Vector2& position, const Color& col, BlobSkin skin, Color belly)
+bool IMGUI::doBlob(int id, const Vector2& position, const Color& col, BlobSkin skin, Color belly, bool outline)
 {
 	QueueObject obj;
 	obj.id = id;
@@ -1330,8 +1335,19 @@ bool IMGUI::doBlob(int id, const Vector2& position, const Color& col, BlobSkin s
 	obj.col = col;
     obj.skin = skin;
     obj.belly = belly;
+    obj.outline = outline;
 	mQueue->push(obj);
 	return false;
+}
+
+void IMGUI::doColorWheel(const Vector2& center, float hue, float sat, float value)
+{
+    QueueObject obj{};
+    obj.type = COLOR_WHEEL;
+    obj.pos1 = center;
+    obj.pos2 = Vector2(hue, sat);
+    obj.alpha = value;
+    mQueue->push(obj);
 }
 
 void IMGUI::doCursor(bool draw)

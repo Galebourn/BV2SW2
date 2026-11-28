@@ -131,6 +131,8 @@ void LocalGameState::step_impl()
             std::make_tuple(TextManager::LBL_NO, [&](){
 #ifdef BLOBBY_SWITCH2
                 if(disconnected) return;
+                controllers.blockHeldJump(LEFT_PLAYER);
+                controllers.blockHeldJump(RIGHT_PLAYER);
 #endif
                 mMatch->unpause(); }),
 			std::make_tuple(TextManager::RP_SAVE, [&](){ mSaveReplay = true; imgui.resetSelection(); }));
