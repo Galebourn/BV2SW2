@@ -87,10 +87,12 @@ class RenderManagerSDL : public RenderManager
         };
         GradientFrames mGradients[MAX_PLAYERS * 2];
         bool mOutline[MAX_PLAYERS]{};
+        SDL_Texture* mRoyalProfiles = nullptr;
         SDL_Texture* mHueWheel = nullptr;
         SDL_Texture* mColorSquare = nullptr;
         int mSquareHue = -1;
-        void drawBlobTexture(SDL_Texture* texture, SDL_Rect position, bool outline);
+        void drawBlobTexture(SDL_Texture* texture, SDL_Rect position, bool outline,
+                             const SDL_Rect* source = nullptr, SDL_RendererFlip flip = SDL_FLIP_NONE);
         bool drawCostume(BlobSkin skin, int frame, SDL_Rect position, int slot, Color top, Color belly, bool outline);
 		std::vector<SDL_Surface*> mStandardBlobShadow;
 		SDL_Surface* mStandardBlobBlood;

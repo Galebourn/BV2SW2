@@ -45,6 +45,42 @@ static void shot(BlobbyApp& app, const char* path)
     assert(SDL_SaveBMP(surface,path)==0);
     SDL_FreeSurface(surface);
 }
+static void checkRoyalProfiles(BlobbyApp& app)
+{
+    SDL_Surface* bmp = SDL_LoadBMP("data/gfx/royal-profiles.bmp");
+    assert(bmp && bmp->w == 375 && bmp->h == 315);
+    SDL_Surface* atlas = SDL_ConvertSurfaceFormat(bmp, SDL_PIXELFORMAT_ABGR8888, 0);
+    SDL_FreeSurface(bmp);
+    assert(atlas);
+
+    auto& renderer = app.getRenderManager();
+    auto* sdl = SDL_GetRenderer(app.getWindow());
+    const BlobSkin skins[] = {BlobSkin::RoseGala, BlobSkin::SunGala, BlobSkin::StarGala};
+    for (int row = 0; row < 3; ++row)
+    {
+        renderer.drawOverlay(1, Vector2(0,0), Vector2(800,600), Color(13,19,28));
+        renderer.drawBlob(Vector2(200,300), Color(), skins[row]);
+        renderer.drawBlob(Vector2(600,300), Color(), skins[row]);
+        SDL_Color left[75 * 105]{}, right[75 * 105]{};
+        const SDL_Rect leftRect{163,240,75,105}, rightRect{563,240,75,105};
+        assert(SDL_RenderReadPixels(sdl, &leftRect, SDL_PIXELFORMAT_ABGR8888, left, 75*sizeof(SDL_Color))==0);
+        assert(SDL_RenderReadPixels(sdl, &rightRect, SDL_PIXELFORMAT_ABGR8888, right, 75*sizeof(SDL_Color))==0);
+        const auto* source = reinterpret_cast<const SDL_Color*>(
+            static_cast<const Uint8*>(atlas->pixels) + (row*105 + 48)*atlas->pitch);
+        const SDL_Color match = source[38];
+        const SDL_Color rendered = left[48*75+38];
+        assert(match.a == 255 && match.r == rendered.r && match.g == rendered.g && match.b == rendered.b);
+        for (int y = 0; y < 105; ++y)
+            for (int x = 0; x < 75; ++x)
+            {
+                const auto a = left[y*75+x], b = right[y*75+74-x];
+                assert(a.r==b.r && a.g==b.g && a.b==b.b);
+            }
+    }
+    SDL_FreeSurface(atlas);
+    renderer.refresh();
+}
+
 static void benchmarkDifficulty()
 {
     for (auto weakSide : {LEFT_PLAYER, RIGHT_PLAYER})
@@ -175,6 +211,7 @@ int main(int argc, char** argv)
     BlobbyApp app(std::unique_ptr<State>(new MainMenuState()),config);
     auto& gui=app.getIMGUI();
     auto& renderer=app.getRenderManager();
+    checkRoyalProfiles(app);
     renderer.refresh();
     bool yes=false,no=false;
     auto dialog=[&]() {

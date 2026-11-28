@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 /* includes */
 #include "FileExceptions.h"
+#include "FileSystem.h"
 #include "DuelMatchState.h"
 #include <algorithm>
 #include <cmath>
@@ -86,6 +87,21 @@ std::unique_ptr<RenderManager> RenderManager::createRenderManagerSDL()
 namespace
 {
 constexpr int capHeight = 16;
+constexpr int profileWidth = 75;
+constexpr int profileHeight = 89 + capHeight;
+constexpr int profileFrameCount = 5;
+constexpr int royalProfileCount = 3;
+
+int royalProfileRow(BlobSkin skin)
+{
+    switch (skin)
+    {
+        case BlobSkin::RoseGala: return 0;
+        case BlobSkin::SunGala: return 1;
+        case BlobSkin::StarGala: return 2;
+        default: return -1;
+    }
+}
 
 enum class CostumeCut { Overalls, Gala, Stage, Tie, Shell, Tunic, Armor, Gradient };
 struct Costume
@@ -414,6 +430,21 @@ void RenderManagerSDL::init(int xResolution, int yResolution, bool fullscreen)
 	mBallShadow = SDL_CreateTextureFromSurface(mRenderer, tmpSurface);
 	SDL_FreeSurface(tmpSurface);
 
+#ifdef BLOBBY_MODERN_UI
+    const char* profileFile = "gfx/royal-profiles.bmp";
+    if (FileSystem::getSingleton().exists(profileFile))
+    {
+        SDL_Surface* profiles = loadSurface(profileFile);
+        if (profiles->w == profileWidth * profileFrameCount && profiles->h == profileHeight * royalProfileCount)
+        {
+            mRoyalProfiles = SDL_CreateTextureFromSurface(mRenderer, profiles);
+            if (mRoyalProfiles)
+                SDL_SetTextureBlendMode(mRoyalProfiles, SDL_BLENDMODE_BLEND);
+        }
+        SDL_FreeSurface(profiles);
+    }
+#endif
+
 	// Load blobby and shadows surface
 	// Load streamed textures for coloring
 	for (int i = 1; i <= 5; ++i)
@@ -613,6 +644,7 @@ RenderManagerSDL::~RenderManagerSDL()
         for (auto* texture : gradient.frames)
             if (texture)
                 SDL_DestroyTexture(texture);
+    if (mRoyalProfiles) SDL_DestroyTexture(mRoyalProfiles);
     if (mHueWheel) SDL_DestroyTexture(mHueWheel);
     if (mColorSquare) SDL_DestroyTexture(mColorSquare);
     SDL_DestroyRenderer(mRenderer);
@@ -889,6 +921,17 @@ bool RenderManagerSDL::drawCostume(BlobSkin skin, int frame, SDL_Rect position, 
 {
     if (skin == BlobSkin::Classic || skin == BlobSkin::RetiredTrailCrew)
         return false;
+    position.y -= capHeight;
+    position.h += capHeight;
+    const int row = royalProfileRow(skin);
+    if (mRoyalProfiles && row >= 0)
+    {
+        const SDL_Rect source{frame * profileWidth, row * profileHeight, profileWidth, profileHeight};
+        const auto flip = slot % MAX_PLAYERS == RIGHT_PLAYER ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
+        drawBlobTexture(mRoyalProfiles, position, outline, &source, flip);
+        return true;
+    }
+
     SDL_Texture* texture;
     if (skin == BlobSkin::Gradient)
     {
@@ -918,13 +961,12 @@ bool RenderManagerSDL::drawCostume(BlobSkin skin, int frame, SDL_Rect position, 
     }
     if (!texture)
         return false;
-    position.y -= capHeight;
-    position.h += capHeight;
     drawBlobTexture(texture, position, outline);
     return true;
 }
 
-void RenderManagerSDL::drawBlobTexture(SDL_Texture* texture, SDL_Rect position, bool outline)
+void RenderManagerSDL::drawBlobTexture(SDL_Texture* texture, SDL_Rect position, bool outline,
+                                       const SDL_Rect* source, SDL_RendererFlip flip)
 {
     if (outline)
     {
@@ -935,11 +977,11 @@ void RenderManagerSDL::drawBlobTexture(SDL_Texture* texture, SDL_Rect position, 
                 SDL_Rect edge = position;
                 edge.x += dx;
                 edge.y += dy;
-                SDL_RenderCopy(mRenderer, texture, nullptr, &edge);
+                SDL_RenderCopyEx(mRenderer, texture, source, &edge, 0, nullptr, flip);
             }
         SDL_SetTextureColorMod(texture, 255, 255, 255);
     }
-    SDL_RenderCopy(mRenderer, texture, nullptr, &position);
+    SDL_RenderCopyEx(mRenderer, texture, source, &position, 0, nullptr, flip);
 }
 
 void RenderManagerSDL::drawBlob(const Vector2& pos, const Color& col, BlobSkin skin, Color belly, bool outline)
