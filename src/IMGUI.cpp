@@ -746,7 +746,7 @@ void IMGUI::resetSelection()
     mBackButton = -1;
     mEditing = false;
     mInputManager->repeatMenuSlider(false);
-    mBackButton = KeyAction::NONE;
+    mLastKeyAction = KeyAction::NONE;
     mPointerClaimed = true;
     SDL_StopTextInput();
 #endif
