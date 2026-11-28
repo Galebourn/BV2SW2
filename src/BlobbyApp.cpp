@@ -135,6 +135,8 @@ void BlobbyApp::setupRenderManager(const IUserConfigReader& config) {
 	mRenderMgr->init(BASE_RESOLUTION_X, BASE_RESOLUTION_Y, fullscreen);
     mRenderMgr->setDisplayMode(config.getInteger("display_mode",0));
 	mRenderMgr->showShadow(shadows);
+    for (int side = 0; side < MAX_PLAYERS; ++side)
+        mRenderMgr->setBlobSkin(side, savedBlobSkin(config.getInteger(blobSkinSetting(side))));
 
 	std::string bg = std::string("backgrounds/") + config.getString("background");
 	if ( FileSystem::getSingleton().exists(bg) )

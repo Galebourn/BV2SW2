@@ -25,6 +25,8 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 /* includes */
 #include "FileExceptions.h"
 #include "DuelMatchState.h"
+#include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 /* implementation */
@@ -78,6 +80,83 @@ RenderManagerSDL::RenderManagerSDL() = default;
 std::unique_ptr<RenderManager> RenderManager::createRenderManagerSDL()
 {
 	return std::unique_ptr<RenderManager>{new RenderManagerSDL()};
+}
+
+namespace
+{
+constexpr int capHeight = 12;
+
+#ifdef BLOBBY_MODERN_UI
+// Dress the original animation frames, using their grayscale shading and silhouette.
+SDL_Texture* makeCostumeFrame(SDL_Renderer* renderer, const SDL_Surface& source, BlobSkin skin)
+{
+    const bool trail = skin == BlobSkin::TrailCrew;
+    const Color shirt = trail ? Color(56, 175, 106) : Color(239, 49, 54);
+    const Color denim = trail ? Color(119, 78, 184) : Color(42, 113, 225);
+    const Color buttons(255, 203, 67);
+    SDL_Surface* decorated = SDL_CreateRGBSurfaceWithFormat(
+        0, source.w, source.h + capHeight, 32, SDL_PIXELFORMAT_ABGR8888);
+    if (!decorated)
+        return nullptr;
+
+    int headY = 0;
+    const int center = source.w / 2;
+    while (headY < source.h - 1)
+    {
+        const auto* row = reinterpret_cast<const SDL_Color*>(
+            static_cast<const Uint8*>(source.pixels) + headY * source.pitch);
+        if (row[center].a)
+            break;
+        ++headY;
+    }
+
+    for (int y = 0; y < decorated->h; ++y)
+    {
+        auto* row = reinterpret_cast<SDL_Color*>(static_cast<Uint8*>(decorated->pixels) + y * decorated->pitch);
+        for (int x = 0; x < decorated->w; ++x)
+        {
+            const int dx = x - center;
+            const int bodyY = y - capHeight;
+            const int capY = bodyY - headY;
+            SDL_Color pixel{};
+            if (bodyY >= 0)
+            {
+                const auto* body = reinterpret_cast<const SDL_Color*>(
+                    static_cast<const Uint8*>(source.pixels) + bodyY * source.pitch);
+                const int height = (bodyY - headY) * 100 / (source.h - headY);
+                const int offset = std::abs(dx);
+                Color fabric = shirt;
+                if (height >= 70 || (height >= 54 && offset <= 23) ||
+                    (height >= 40 && offset >= 12 && offset <= 19))
+                    fabric = denim;
+                const int buttonX = offset - 16;
+                const int buttonY = height - 57;
+                if (buttonX * buttonX + buttonY * buttonY <= 9)
+                    fabric = buttons;
+                const int shade = 80 + body[x].r * 175 / 255;
+                pixel = {Uint8(fabric.r * shade / 255), Uint8(fabric.g * shade / 255),
+                         Uint8(fabric.b * shade / 255), body[x].a};
+            }
+            // Rounded crown and a short, plain brim. Both follow the animated head.
+            const int crown = dx * dx * 100 / (25 * 25) + capY * capY * 100 / (11 * 11);
+            const int brimY = capY - 5;
+            const int brim = dx * dx * 100 / (29 * 29) + brimY * brimY * 100 / (4 * 4);
+            if ((capY <= 5 && crown <= 100) || brim <= 100)
+            {
+                const int shade = brim <= 100 ? 176 : 247 - (capY + 11) * 3;
+                pixel = {Uint8(shirt.r * shade / 255), Uint8(shirt.g * shade / 255),
+                         Uint8(shirt.b * shade / 255), 255};
+            }
+            row[x] = pixel;
+        }
+    }
+    SDL_Texture* texture = SDL_CreateTextureFromSurface(renderer, decorated);
+    SDL_FreeSurface(decorated);
+    if (texture)
+        SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
+    return texture;
+}
+#endif
 }
 
 void RenderManagerSDL::init(int xResolution, int yResolution, bool fullscreen)
@@ -211,6 +290,10 @@ void RenderManagerSDL::init(int xResolution, int yResolution, bool fullscreen)
 		}
 
 		mStandardBlob.push_back(formattedBlobImage);
+#ifdef BLOBBY_MODERN_UI
+        mCostumeFrames[0][i - 1] = makeCostumeFrame(mRenderer, *formattedBlobImage, BlobSkin::RedCap);
+        mCostumeFrames[1][i - 1] = makeCostumeFrame(mRenderer, *formattedBlobImage, BlobSkin::TrailCrew);
+#endif
 
 		// Load blobby shadow surface
 		sprintf(filename, "gfx/sch1%d.bmp", i);
@@ -375,7 +458,11 @@ RenderManagerSDL::~RenderManagerSDL()
 		delete image.second;
 	}
 
-	SDL_DestroyRenderer(mRenderer);
+	for (const auto& frames : mCostumeFrames)
+        for (auto* texture : frames)
+            if (texture)
+                SDL_DestroyTexture(texture);
+    SDL_DestroyRenderer(mRenderer);
 	SDL_DestroyWindow(mWindow);
 }
 
@@ -574,9 +661,29 @@ void RenderManagerSDL::drawOverlay(float opacity, Vector2 pos1, Vector2 pos2, Co
 	SDL_RenderCopy(mRenderer, mOverlayTexture, nullptr, &ovRect);
 }
 
-void RenderManagerSDL::drawBlob(const Vector2& pos, const Color& col)
+void RenderManagerSDL::setBlobSkin(int player, BlobSkin skin)
+{
+    mBlobSkins[player] = skin;
+}
+
+bool RenderManagerSDL::drawCostume(BlobSkin skin, int frame, SDL_Rect position)
+{
+    if (skin == BlobSkin::Classic)
+        return false;
+    SDL_Texture* texture = mCostumeFrames[static_cast<int>(skin) - 1][frame];
+    if (!texture)
+        return false;
+    position.y -= capHeight;
+    position.h += capHeight;
+    SDL_RenderCopy(mRenderer, texture, nullptr, &position);
+    return true;
+}
+
+void RenderManagerSDL::drawBlob(const Vector2& pos, const Color& col, BlobSkin skin)
 {
     SDL_SetRenderTarget(mRenderer,mRenderTarget);
+    if (drawCostume(skin, 0, blobRect(pos)))
+        return;
 	SDL_Rect position;
 	position.x = (int)lround(pos.x);
 	position.y = (int)lround(pos.y);
@@ -715,10 +822,12 @@ void RenderManagerSDL::drawGame(const DuelMatchState& gameState)
 
 	// Drawing left blob
 	position = blobRect(gameState.getBlobPosition(LEFT_PLAYER));
-	SDL_RenderCopy( mRenderer, mLeftBlob[leftFrame].mSDLsf, nullptr, &position);
+	if (!drawCostume(mBlobSkins[LEFT_PLAYER], leftFrame, position))
+        SDL_RenderCopy(mRenderer, mLeftBlob[leftFrame].mSDLsf, nullptr, &position);
 
 	// Drawing right blob
 	position = blobRect(gameState.getBlobPosition(RIGHT_PLAYER));
-	SDL_RenderCopy(mRenderer, mRightBlob[rightFrame].mSDLsf, nullptr, &position);
+	if (!drawCostume(mBlobSkins[RIGHT_PLAYER], rightFrame, position))
+        SDL_RenderCopy(mRenderer, mRightBlob[rightFrame].mSDLsf, nullptr, &position);
 }
 

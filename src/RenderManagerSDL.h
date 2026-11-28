@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #pragma once
 
 #include <SDL.h>
+#include <array>
 #include <vector>
 
 #include "RenderManager.h"
@@ -47,7 +48,8 @@ class RenderManagerSDL : public RenderManager
 		void drawText(const std::string& text, Vector2 position, unsigned int flags = TF_NORMAL) override;
 		void drawImage(const std::string& filename, Vector2 position, Vector2 size) override;
 		void drawOverlay(float opacity, Vector2 pos1, Vector2 pos2, Color col) override;
-		void drawBlob(const Vector2& pos, const Color& col) override;
+		void drawBlob(const Vector2& pos, const Color& col, BlobSkin skin) override;
+        void setBlobSkin(int player, BlobSkin skin) override;
 		void drawParticle(const Vector2& pos, int player) override;
 		void drawGame(const DuelMatchState& gameState) override;
 
@@ -72,6 +74,9 @@ class RenderManagerSDL : public RenderManager
 
 		std::vector<SDL_Texture*> mBall;
 		std::vector<SDL_Surface*> mStandardBlob;
+        std::array<std::array<SDL_Texture*, 5>, 2> mCostumeFrames{};
+        BlobSkin mBlobSkins[MAX_PLAYERS]{};
+        bool drawCostume(BlobSkin skin, int frame, SDL_Rect position);
 		std::vector<SDL_Surface*> mStandardBlobShadow;
 		SDL_Surface* mStandardBlobBlood;
 		std::vector<DynamicColoredTexture> mLeftBlob;

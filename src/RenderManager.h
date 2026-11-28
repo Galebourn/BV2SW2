@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 #include "Vector.h"
 #include "Color.h"
+#include "BlobSkin.h"
 #include "BlobbyDebug.h"
 
 
@@ -145,7 +146,8 @@ class RenderManager : public ObjectCounter<RenderManager>
 		virtual void drawOverlay(float opacity, Vector2 pos1, Vector2 pos2, Color col = Color(0,0,0)) {}
 
 		// Draws a blob
-		virtual void drawBlob(const Vector2& pos, const Color& col){};
+		virtual void drawBlob(const Vector2& pos, const Color& col, BlobSkin = BlobSkin::Classic){};
+        virtual void setBlobSkin(int player, BlobSkin skin) {}
 
 		// Draws the game
 		virtual void drawGame(const DuelMatchState& gameState) = 0;

@@ -20,6 +20,8 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 #pragma once
 
+#include "BlobSkin.h"
+
 #include "Global.h"
 #include "UserConfig.h"
 #include "State.h"
@@ -69,6 +71,7 @@ private:
 	bool mFullscreen;
 	std::string mRenderer;
 	int mR1, mG1, mB1, mR2, mG2, mB2;
+    BlobSkin mSkins[2]{};
 	bool mLeftMorphing, mRightMorphing;
 	bool mShowShadow;
     int mDisplayMode=0, mOriginalDisplayMode=0;

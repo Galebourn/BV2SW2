@@ -30,6 +30,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 #include "RenderManager.h"
 #include "InputManager.h"
+#include "BlobSkin.h"
 #include "TextManager.h" /// needed because we can't forward declare that enum
 #include "BlobbyDebug.h"
 
@@ -78,7 +79,7 @@ class IMGUI : public ObjectCounter<IMGUI>
 		bool doEditbox(int id, const Vector2& position, unsigned length, std::string& text, unsigned& cpos, unsigned int flags = TF_NORMAL, bool force_active = false);
 		SelectBoxAction doSelectbox(int id, const Vector2& pos1, const Vector2& pos2, const std::vector<std::string>& entries, unsigned& selected, unsigned int flags = TF_NORMAL);
 		void doChatbox(int id, const Vector2& pos1, const Vector2& pos2, const std::vector<std::string>& entries, unsigned& selected, const std::vector<bool>& local, unsigned int flags = TF_NORMAL);
-		bool doBlob(int id, const Vector2& position, const Color& col);
+		bool doBlob(int id, const Vector2& position, const Color& col, BlobSkin skin = BlobSkin::Classic);
 
 		bool usingCursor() const;
 		void doInactiveMode(bool inactive) {
