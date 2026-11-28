@@ -190,7 +190,9 @@ int main(int argc, char** argv)
     tapGame(450,540); assert(renderer.getDisplayMode()==0); // Cancel restores.
     app.switchToState(std::unique_ptr<State>(new GraphicOptionsState())); screen(); screen();
     tapGame(480,44); assert(renderer.getDisplayMode()==1);
-    tapGame(320,334); // Previous from Classic wraps to Gradient.
+    tapGame(320,334); // Previous from Classic wraps to Samus.
+    tapGame(320,334); // Link.
+    tapGame(320,334); // Gradient.
     tapGame(128,252); // Yellow top.
     tapGame(220,231); // Edit belly instead of top.
     tapGame(300,252); // Blue belly.

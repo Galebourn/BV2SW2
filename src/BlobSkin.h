@@ -2,10 +2,10 @@
 
 enum class BlobSkin {
     Classic, RedCap, TrailCrew, GreenCap, GoldCap, VioletCap, RoseGala,
-    SunGala, StarGala, ScarletStage, JungleTie, EmberShell, Gradient, Count
+    SunGala, StarGala, ScarletStage, JungleTie, EmberShell, Gradient, Link, Samus, Count
 };
 constexpr int blobSkinCount = static_cast<int>(BlobSkin::Count);
-constexpr int costumeCount = static_cast<int>(BlobSkin::Gradient) - 1;
+constexpr int costumeCount = blobSkinCount - 2;
 
 inline BlobSkin savedBlobSkin(int value)
 {

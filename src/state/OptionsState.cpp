@@ -128,7 +128,7 @@ void skinChoice(IMGUI& menu, float x, BlobSkin& skin)
         "SKIN: CLASSIC", "SKIN: MARIO", "SKIN: TRAIL CREW", "SKIN: LUIGI",
         "SKIN: WARIO", "SKIN: WALUIGI", "SKIN: PEACH", "SKIN: DAISY",
         "SKIN: ROSALINA", "SKIN: PAULINE", "SKIN: DK",
-        "SKIN: BOWSER", "SKIN: GRADIENT"
+        "SKIN: BOWSER", "SKIN: GRADIENT", "SKIN: LINK", "SKIN: SAMUS"
     };
     if (menu.doButton(menu.getNextId(), Vector2(x, 329), names[static_cast<int>(skin)], TF_SMALL_FONT))
         skin = savedBlobSkin((static_cast<int>(skin) + 1) % blobSkinCount);

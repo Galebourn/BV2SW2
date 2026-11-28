@@ -86,7 +86,7 @@ namespace
 {
 constexpr int capHeight = 12;
 
-enum class CostumeCut { Overalls, Gala, Stage, Tie, Shell, Gradient };
+enum class CostumeCut { Overalls, Gala, Stage, Tie, Shell, Tunic, Armor, Gradient };
 struct Costume
 {
     CostumeCut cut;
@@ -105,6 +105,8 @@ const Costume costumes[costumeCount] = {
     {CostumeCut::Stage, {205,31,70}, {41,47,100}, {180,112,246}},
     {CostumeCut::Tie, {139,80,46}, {221,151,93}, {241,47,55}},
     {CostumeCut::Shell, {245,174,43}, {55,134,82}, {255,221,142}},
+    {CostumeCut::Tunic, {78,157,66}, {126,78,46}, {246,192,87}},
+    {CostumeCut::Armor, {236,98,46}, {255,173,56}, {129,255,119}},
 };
 
 Color mixColor(Color top, Color belly, int percent)
@@ -184,6 +186,29 @@ SDL_Texture* makeCostumeFrame(SDL_Renderer* renderer, const SDL_Surface& source,
                         else if (height >= 33 && offset < 16 && (height % 13 < 3))
                             fabric = style.accent;
                         break;
+                    case CostumeCut::Tunic:
+                        if (height >= 60 && height <= 68)
+                            fabric = offset < 6 ? style.accent : style.bottom;
+                        else if (height >= 34 && height < 58 && std::abs(dx - (height - 46)) < 3)
+                            fabric = style.bottom;
+                        else if (height >= 88)
+                            fabric = style.bottom;
+                        break;
+                    case CostumeCut::Armor:
+                        if (height < 38)
+                        {
+                            fabric = Color(208,48,52);
+                            const int visorY = height - 25 + offset / 5;
+                            if (offset < 23 && std::abs(visorY) <= 6)
+                                fabric = std::abs(visorY) <= 4 ? style.accent : Color(50,44,59);
+                        }
+                        else if (height >= 48 + offset / 3)
+                        {
+                            fabric = style.bottom;
+                            if ((height + offset / 3) % 17 <= 2)
+                                fabric = Color(135,65,47);
+                        }
+                        break;
                     case CostumeCut::Gradient:
                         fabric = mixColor(style.top, style.bottom,
                                           std::max(0, std::min(100, (height - 10) * 100 / 65)));
@@ -209,6 +234,13 @@ SDL_Texture* makeCostumeFrame(SDL_Renderer* renderer, const SDL_Surface& source,
             {
                 const Color band = style.accent;
                 pixel = {band.r, band.g, band.b, 255};
+            }
+            if (style.cut == CostumeCut::Tunic && dx >= -21 && dx <= 28 &&
+                capY >= -11 + std::abs(dx - 6) / 3 && capY <= 3 + dx / 9)
+            {
+                const int shade = capY >= 0 ? 183 : 234;
+                pixel = {Uint8(style.top.r * shade / 255), Uint8(style.top.g * shade / 255),
+                         Uint8(style.top.b * shade / 255), 255};
             }
             row[x] = pixel;
         }
@@ -760,7 +792,11 @@ bool RenderManagerSDL::drawCostume(BlobSkin skin, int frame, SDL_Rect position, 
         texture = frameTexture;
     }
     else
-        texture = mCostumeFrames[static_cast<int>(skin) - 1][frame];
+    {
+        // Gradient keeps its saved numeric ID, but has no preset texture slot.
+        const int costume = static_cast<int>(skin) - 1 - (skin > BlobSkin::Gradient);
+        texture = mCostumeFrames[costume][frame];
+    }
     if (!texture)
         return false;
     position.y -= capHeight;
