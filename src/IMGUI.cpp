@@ -54,6 +54,7 @@ struct QueueObject
 	Vector2 pos2;
 	Color col;
     BlobSkin skin = BlobSkin::Classic;
+    Color belly;
 	float alpha;
 	std::string text;
 	std::vector<std::string> entries;
@@ -309,7 +310,7 @@ void IMGUI::end(RenderManager& renderer)
 				break;
 
 			case BLOB:
-				renderer.drawBlob(obj.pos1, obj.col, obj.skin);
+				renderer.drawBlob(obj.pos1, obj.col, obj.skin, obj.belly);
 				break;
 
 			default:
@@ -1315,7 +1316,7 @@ void IMGUI::doChatbox(int id, const Vector2& pos1, const Vector2& pos2, const st
 }
 
 
-bool IMGUI::doBlob(int id, const Vector2& position, const Color& col, BlobSkin skin)
+bool IMGUI::doBlob(int id, const Vector2& position, const Color& col, BlobSkin skin, Color belly)
 {
 	QueueObject obj;
 	obj.id = id;
@@ -1323,6 +1324,7 @@ bool IMGUI::doBlob(int id, const Vector2& position, const Color& col, BlobSkin s
 	obj.type = BLOB;
 	obj.col = col;
     obj.skin = skin;
+    obj.belly = belly;
 	mQueue->push(obj);
 	return false;
 }

@@ -190,17 +190,20 @@ int main(int argc, char** argv)
     tapGame(450,540); assert(renderer.getDisplayMode()==0); // Cancel restores.
     app.switchToState(std::unique_ptr<State>(new GraphicOptionsState())); screen(); screen();
     tapGame(480,44); assert(renderer.getDisplayMode()==1);
-    tapGame(45,252); // First left-player swatch.
-    tapGame(70,334); // Left skin: Red Cap.
+    tapGame(320,334); // Previous from Classic wraps to Gradient.
+    tapGame(128,252); // Yellow top.
+    tapGame(220,231); // Edit belly instead of top.
+    tapGame(300,252); // Blue belly.
     tapGame(470,334); // Right skin: Red Cap.
     tapGame(470,334); // Right skin: Trail Crew.
     tapGame(250,540);
     UserConfig displaySaved; displaySaved.loadFile("config.xml");
     assert(displaySaved.getInteger("display_mode",-1)==1);
     assert(displaySaved.getInteger("left_blobby_color_r",-1)==255);
-    assert(displaySaved.getInteger("left_blobby_color_g",-1)==54);
-    assert(displaySaved.getInteger("left_blobby_color_b",-1)==65);
-    assert(displaySaved.getInteger("left_blobby_skin",-1)==1);
+    assert(displaySaved.getInteger("left_blobby_color_g",-1)==218);
+    assert(displaySaved.getInteger("left_blobby_color_b",-1)==53);
+    assert(displaySaved.getInteger("left_blobby_skin",-1)==static_cast<int>(BlobSkin::Gradient));
+    assert(displaySaved.getInteger("left_blobby_belly",-1)==Color(53,148,255).toInt());
     assert(displaySaved.getInteger("right_blobby_skin",-1)==2);
     app.switchToState(std::unique_ptr<State>(new GraphicOptionsState())); screen(); screen();
     assert(renderer.getDisplayMode()==1);

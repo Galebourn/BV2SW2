@@ -48,8 +48,8 @@ class RenderManagerSDL : public RenderManager
 		void drawText(const std::string& text, Vector2 position, unsigned int flags = TF_NORMAL) override;
 		void drawImage(const std::string& filename, Vector2 position, Vector2 size) override;
 		void drawOverlay(float opacity, Vector2 pos1, Vector2 pos2, Color col) override;
-		void drawBlob(const Vector2& pos, const Color& col, BlobSkin skin) override;
-        void setBlobSkin(int player, BlobSkin skin) override;
+		void drawBlob(const Vector2& pos, const Color& col, BlobSkin skin, Color belly) override;
+        void setBlobSkin(int player, BlobSkin skin, Color top, Color belly) override;
 		void drawParticle(const Vector2& pos, int player) override;
 		void drawGame(const DuelMatchState& gameState) override;
 
@@ -74,9 +74,17 @@ class RenderManagerSDL : public RenderManager
 
 		std::vector<SDL_Texture*> mBall;
 		std::vector<SDL_Surface*> mStandardBlob;
-        std::array<std::array<SDL_Texture*, 5>, 2> mCostumeFrames{};
+        std::array<std::array<SDL_Texture*, 5>, costumeCount> mCostumeFrames{};
         BlobSkin mBlobSkins[MAX_PLAYERS]{};
-        bool drawCostume(BlobSkin skin, int frame, SDL_Rect position);
+        Color mBlobTops[MAX_PLAYERS]{};
+        Color mBlobBellies[MAX_PLAYERS]{};
+        struct GradientFrames
+        {
+            Color top, belly;
+            std::array<SDL_Texture*, 5> frames{};
+        };
+        GradientFrames mGradients[MAX_PLAYERS * 2];
+        bool drawCostume(BlobSkin skin, int frame, SDL_Rect position, int slot, Color top, Color belly);
 		std::vector<SDL_Surface*> mStandardBlobShadow;
 		SDL_Surface* mStandardBlobBlood;
 		std::vector<DynamicColoredTexture> mLeftBlob;

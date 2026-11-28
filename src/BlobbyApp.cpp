@@ -136,7 +136,13 @@ void BlobbyApp::setupRenderManager(const IUserConfigReader& config) {
     mRenderMgr->setDisplayMode(config.getInteger("display_mode",0));
 	mRenderMgr->showShadow(shadows);
     for (int side = 0; side < MAX_PLAYERS; ++side)
-        mRenderMgr->setBlobSkin(side, savedBlobSkin(config.getInteger(blobSkinSetting(side))));
+    {
+        const std::string prefix = side == LEFT_PLAYER ? "left_blobby_color_" : "right_blobby_color_";
+        const Color top(config.getInteger(prefix + "r"), config.getInteger(prefix + "g"),
+                        config.getInteger(prefix + "b"));
+        mRenderMgr->setBlobSkin(side, savedBlobSkin(config.getInteger(blobSkinSetting(side))), top,
+                               Color(static_cast<unsigned>(config.getInteger(blobBellySetting(side), 0xff9435))));
+    }
 
 	std::string bg = std::string("backgrounds/") + config.getString("background");
 	if ( FileSystem::getSingleton().exists(bg) )

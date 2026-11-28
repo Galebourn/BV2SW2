@@ -86,14 +86,38 @@ namespace
 {
 constexpr int capHeight = 12;
 
-#ifdef BLOBBY_MODERN_UI
-// Dress the original animation frames, using their grayscale shading and silhouette.
-SDL_Texture* makeCostumeFrame(SDL_Renderer* renderer, const SDL_Surface& source, BlobSkin skin)
+enum class CostumeCut { Overalls, Gala, Stage, Tie, Shell, Gradient };
+struct Costume
 {
-    const bool trail = skin == BlobSkin::TrailCrew;
-    const Color shirt = trail ? Color(56, 175, 106) : Color(239, 49, 54);
-    const Color denim = trail ? Color(119, 78, 184) : Color(42, 113, 225);
-    const Color buttons(255, 203, 67);
+    CostumeCut cut;
+    Color top, bottom, accent;
+};
+
+const Costume costumes[costumeCount] = {
+    {CostumeCut::Overalls, {239,49,54}, {42,113,225}, {255,203,67}},
+    {CostumeCut::Overalls, {56,175,106}, {119,78,184}, {255,203,67}},
+    {CostumeCut::Overalls, {62,198,72}, {26,62,165}, {255,216,76}},
+    {CostumeCut::Overalls, {255,215,28}, {174,62,185}, {245,248,245}},
+    {CostumeCut::Overalls, {144,69,209}, {46,38,82}, {255,206,75}},
+    {CostumeCut::Gala, {255,147,193}, {224,64,126}, {66,202,237}},
+    {CostumeCut::Gala, {255,218,65}, {244,126,38}, {66,202,132}},
+    {CostumeCut::Gala, {152,239,220}, {62,170,169}, {238,245,255}},
+    {CostumeCut::Stage, {205,31,70}, {41,47,100}, {180,112,246}},
+    {CostumeCut::Tie, {139,80,46}, {221,151,93}, {241,47,55}},
+    {CostumeCut::Shell, {245,174,43}, {55,134,82}, {255,221,142}},
+};
+
+Color mixColor(Color top, Color belly, int percent)
+{
+    const int inverse = 100 - percent;
+    return Color((top.r * inverse + belly.r * percent) / 100,
+                 (top.g * inverse + belly.g * percent) / 100,
+                 (top.b * inverse + belly.b * percent) / 100);
+}
+
+// Use the original animation silhouette and shading for every appearance.
+SDL_Texture* makeCostumeFrame(SDL_Renderer* renderer, const SDL_Surface& source, const Costume& style)
+{
     SDL_Surface* decorated = SDL_CreateRGBSurfaceWithFormat(
         0, source.w, source.h + capHeight, 32, SDL_PIXELFORMAT_ABGR8888);
     if (!decorated)
@@ -125,14 +149,46 @@ SDL_Texture* makeCostumeFrame(SDL_Renderer* renderer, const SDL_Surface& source,
                     static_cast<const Uint8*>(source.pixels) + bodyY * source.pitch);
                 const int height = (bodyY - headY) * 100 / (source.h - headY);
                 const int offset = std::abs(dx);
-                Color fabric = shirt;
-                if (height >= 70 || (height >= 54 && offset <= 23) ||
-                    (height >= 40 && offset >= 12 && offset <= 19))
-                    fabric = denim;
-                const int buttonX = offset - 16;
-                const int buttonY = height - 57;
-                if (buttonX * buttonX + buttonY * buttonY <= 9)
-                    fabric = buttons;
+                Color fabric = style.top;
+                switch (style.cut)
+                {
+                    case CostumeCut::Overalls:
+                        if (height >= 70 || (height >= 54 && offset <= 23) ||
+                            (height >= 40 && offset >= 12 && offset <= 19))
+                            fabric = style.bottom;
+                        if ((offset - 16) * (offset - 16) + (height - 57) * (height - 57) <= 9)
+                            fabric = style.accent;
+                        break;
+                    case CostumeCut::Gala:
+                        if ((height >= 56 && height < 63) || height >= 85)
+                            fabric = style.bottom;
+                        if (offset + std::abs(height - 46) <= 7)
+                            fabric = style.accent;
+                        break;
+                    case CostumeCut::Stage:
+                        if (height >= 72 + offset % 9)
+                            fabric = style.bottom;
+                        if (std::abs(height - (32 + offset / 2)) <= 3)
+                            fabric = style.accent;
+                        break;
+                    case CostumeCut::Tie:
+                        if (offset < 20 && height >= 30)
+                            fabric = style.bottom;
+                        if ((height >= 33 && height <= 41 && offset < 6) ||
+                            (height > 41 && height < 70 && offset < 3 + (height - 41) / 5))
+                            fabric = style.accent;
+                        break;
+                    case CostumeCut::Shell:
+                        if (offset > 16 + height / 10 || height >= 85)
+                            fabric = style.bottom;
+                        else if (height >= 33 && offset < 16 && (height % 13 < 3))
+                            fabric = style.accent;
+                        break;
+                    case CostumeCut::Gradient:
+                        fabric = mixColor(style.top, style.bottom,
+                                          std::max(0, std::min(100, (height - 10) * 100 / 65)));
+                        break;
+                }
                 const int shade = 80 + body[x].r * 175 / 255;
                 pixel = {Uint8(fabric.r * shade / 255), Uint8(fabric.g * shade / 255),
                          Uint8(fabric.b * shade / 255), body[x].a};
@@ -141,11 +197,18 @@ SDL_Texture* makeCostumeFrame(SDL_Renderer* renderer, const SDL_Surface& source,
             const int crown = dx * dx * 100 / (25 * 25) + capY * capY * 100 / (11 * 11);
             const int brimY = capY - 5;
             const int brim = dx * dx * 100 / (29 * 29) + brimY * brimY * 100 / (4 * 4);
-            if ((capY <= 5 && crown <= 100) || brim <= 100)
+            if (style.cut == CostumeCut::Overalls && ((capY <= 5 && crown <= 100) || brim <= 100))
             {
                 const int shade = brim <= 100 ? 176 : 247 - (capY + 11) * 3;
-                pixel = {Uint8(shirt.r * shade / 255), Uint8(shirt.g * shade / 255),
-                         Uint8(shirt.b * shade / 255), 255};
+                pixel = {Uint8(style.top.r * shade / 255), Uint8(style.top.g * shade / 255),
+                         Uint8(style.top.b * shade / 255), 255};
+            }
+            if (style.cut == CostumeCut::Gala && dx >= -17 && dx <= 17 &&
+                capY >= -11 + std::min(std::abs(dx + 13), std::min(std::abs(dx), std::abs(dx - 13))) &&
+                capY <= 4)
+            {
+                const Color band = style.accent;
+                pixel = {band.r, band.g, band.b, 255};
             }
             row[x] = pixel;
         }
@@ -156,7 +219,6 @@ SDL_Texture* makeCostumeFrame(SDL_Renderer* renderer, const SDL_Surface& source,
         SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
     return texture;
 }
-#endif
 }
 
 void RenderManagerSDL::init(int xResolution, int yResolution, bool fullscreen)
@@ -291,8 +353,8 @@ void RenderManagerSDL::init(int xResolution, int yResolution, bool fullscreen)
 
 		mStandardBlob.push_back(formattedBlobImage);
 #ifdef BLOBBY_MODERN_UI
-        mCostumeFrames[0][i - 1] = makeCostumeFrame(mRenderer, *formattedBlobImage, BlobSkin::RedCap);
-        mCostumeFrames[1][i - 1] = makeCostumeFrame(mRenderer, *formattedBlobImage, BlobSkin::TrailCrew);
+        for (int costume = 0; costume < costumeCount; ++costume)
+            mCostumeFrames[costume][i - 1] = makeCostumeFrame(mRenderer, *formattedBlobImage, costumes[costume]);
 #endif
 
 		// Load blobby shadow surface
@@ -460,6 +522,10 @@ RenderManagerSDL::~RenderManagerSDL()
 
 	for (const auto& frames : mCostumeFrames)
         for (auto* texture : frames)
+            if (texture)
+                SDL_DestroyTexture(texture);
+    for (const auto& gradient : mGradients)
+        for (auto* texture : gradient.frames)
             if (texture)
                 SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(mRenderer);
@@ -661,16 +727,40 @@ void RenderManagerSDL::drawOverlay(float opacity, Vector2 pos1, Vector2 pos2, Co
 	SDL_RenderCopy(mRenderer, mOverlayTexture, nullptr, &ovRect);
 }
 
-void RenderManagerSDL::setBlobSkin(int player, BlobSkin skin)
+void RenderManagerSDL::setBlobSkin(int player, BlobSkin skin, Color top, Color belly)
 {
     mBlobSkins[player] = skin;
+    mBlobTops[player] = top;
+    mBlobBellies[player] = belly;
 }
 
-bool RenderManagerSDL::drawCostume(BlobSkin skin, int frame, SDL_Rect position)
+bool RenderManagerSDL::drawCostume(BlobSkin skin, int frame, SDL_Rect position, int slot, Color top, Color belly)
 {
     if (skin == BlobSkin::Classic)
         return false;
-    SDL_Texture* texture = mCostumeFrames[static_cast<int>(skin) - 1][frame];
+    SDL_Texture* texture;
+    if (skin == BlobSkin::Gradient)
+    {
+        auto& cached = mGradients[slot];
+        if (cached.top != top || cached.belly != belly)
+        {
+            for (auto*& old : cached.frames)
+            {
+                if (old)
+                    SDL_DestroyTexture(old);
+                old = nullptr;
+            }
+            cached.top = top;
+            cached.belly = belly;
+        }
+        auto*& frameTexture = cached.frames[frame];
+        if (!frameTexture)
+            frameTexture = makeCostumeFrame(mRenderer, *mStandardBlob[frame],
+                                           {CostumeCut::Gradient, top, belly, Color()});
+        texture = frameTexture;
+    }
+    else
+        texture = mCostumeFrames[static_cast<int>(skin) - 1][frame];
     if (!texture)
         return false;
     position.y -= capHeight;
@@ -679,10 +769,10 @@ bool RenderManagerSDL::drawCostume(BlobSkin skin, int frame, SDL_Rect position)
     return true;
 }
 
-void RenderManagerSDL::drawBlob(const Vector2& pos, const Color& col, BlobSkin skin)
+void RenderManagerSDL::drawBlob(const Vector2& pos, const Color& col, BlobSkin skin, Color belly)
 {
     SDL_SetRenderTarget(mRenderer,mRenderTarget);
-    if (drawCostume(skin, 0, blobRect(pos)))
+    if (drawCostume(skin, 0, blobRect(pos), MAX_PLAYERS + (pos.x >= 400), col, belly))
         return;
 	SDL_Rect position;
 	position.x = (int)lround(pos.x);
@@ -822,12 +912,14 @@ void RenderManagerSDL::drawGame(const DuelMatchState& gameState)
 
 	// Drawing left blob
 	position = blobRect(gameState.getBlobPosition(LEFT_PLAYER));
-	if (!drawCostume(mBlobSkins[LEFT_PLAYER], leftFrame, position))
+	if (!drawCostume(mBlobSkins[LEFT_PLAYER], leftFrame, position, LEFT_PLAYER,
+                     mBlobTops[LEFT_PLAYER], mBlobBellies[LEFT_PLAYER]))
         SDL_RenderCopy(mRenderer, mLeftBlob[leftFrame].mSDLsf, nullptr, &position);
 
 	// Drawing right blob
 	position = blobRect(gameState.getBlobPosition(RIGHT_PLAYER));
-	if (!drawCostume(mBlobSkins[RIGHT_PLAYER], rightFrame, position))
+	if (!drawCostume(mBlobSkins[RIGHT_PLAYER], rightFrame, position, RIGHT_PLAYER,
+                     mBlobTops[RIGHT_PLAYER], mBlobBellies[RIGHT_PLAYER]))
         SDL_RenderCopy(mRenderer, mRightBlob[rightFrame].mSDLsf, nullptr, &position);
 }
 

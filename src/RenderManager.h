@@ -146,8 +146,8 @@ class RenderManager : public ObjectCounter<RenderManager>
 		virtual void drawOverlay(float opacity, Vector2 pos1, Vector2 pos2, Color col = Color(0,0,0)) {}
 
 		// Draws a blob
-		virtual void drawBlob(const Vector2& pos, const Color& col, BlobSkin = BlobSkin::Classic){};
-        virtual void setBlobSkin(int player, BlobSkin skin) {}
+		virtual void drawBlob(const Vector2& pos, const Color& col, BlobSkin = BlobSkin::Classic, Color = Color()){};
+        virtual void setBlobSkin(int player, BlobSkin skin, Color top, Color belly) {}
 
 		// Draws the game
 		virtual void drawGame(const DuelMatchState& gameState) = 0;

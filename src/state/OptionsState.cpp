@@ -124,9 +124,16 @@ void optionStepper(IMGUI& menu, float x, float y, const std::vector<std::string>
 
 void skinChoice(IMGUI& menu, float x, BlobSkin& skin)
 {
-    const char* names[] = {"SKIN: CLASSIC", "SKIN: RED CAP", "SKIN: TRAIL CREW"};
+    const char* names[blobSkinCount] = {
+        "SKIN: CLASSIC", "SKIN: RED CAP", "SKIN: TRAIL CREW", "SKIN: GREEN CAP",
+        "SKIN: GOLD CAP", "SKIN: VIOLET CAP", "SKIN: ROSE GALA", "SKIN: SUN GALA",
+        "SKIN: STAR GALA", "SKIN: SCARLET STAGE", "SKIN: JUNGLE TIE",
+        "SKIN: EMBER SHELL", "SKIN: GRADIENT"
+    };
     if (menu.doButton(menu.getNextId(), Vector2(x, 329), names[static_cast<int>(skin)], TF_SMALL_FONT))
-        skin = savedBlobSkin((static_cast<int>(skin) + 1) % 3);
+        skin = savedBlobSkin((static_cast<int>(skin) + 1) % blobSkinCount);
+    if (menu.doButton(menu.getNextId(), Vector2(x + 275, 329), "PREV", TF_SMALL_FONT))
+        skin = savedBlobSkin((static_cast<int>(skin) + blobSkinCount - 1) % blobSkinCount);
 }
 
 void colorPalette(IMGUI& menu, float x, float y, int& red, int& green, int& blue)
@@ -154,6 +161,24 @@ void colorPalette(IMGUI& menu, float x, float y, int& red, int& green, int& blue
         menu.doOverlay(menu.getNextId(), pos + Vector2(inset, inset), pos + Vector2(23 - inset, 23 - inset),
                        colors[i], 1.0f);
     }
+}
+
+void playerPalette(IMGUI& menu, float x, float y, BlobSkin skin, bool& editBelly,
+                   int& red, int& green, int& blue, Color& belly)
+{
+    const int colorTarget = menu.getNextId();
+    if (skin == BlobSkin::Gradient &&
+        menu.doButton(colorTarget, Vector2(x + 175, y - 20),
+                      editBelly ? "EDIT: BELLY" : "EDIT: TOP", TF_SMALL_FONT))
+        editBelly = !editBelly;
+    if (skin == BlobSkin::Gradient && editBelly)
+    {
+        int r = belly.r, g = belly.g, b = belly.b;
+        colorPalette(menu, x, y, r, g, b);
+        belly = Color(r, g, b);
+    }
+    else
+        colorPalette(menu, x, y, red, green, blue);
 }
 }
 #endif
@@ -275,7 +300,10 @@ void GraphicOptionsState::init()
     mDisplayMode=getApp().getRenderManager().getDisplayMode();
     mOriginalDisplayMode=mDisplayMode;
     for (int side = 0; side < 2; ++side)
+    {
         mSkins[side] = savedBlobSkin(mOptionConfig.getInteger(blobSkinSetting(side)));
+        mBellies[side] = Color(static_cast<unsigned>(mOptionConfig.getInteger(blobBellySetting(side), 0xff9435)));
+    }
 }
 
 GraphicOptionsState::~GraphicOptionsState() = default;
@@ -306,7 +334,9 @@ void GraphicOptionsState::save()
 	for (int side = 0; side < 2; ++side)
     {
         mOptionConfig.setInteger(blobSkinSetting(side), static_cast<int>(mSkins[side]));
-        getApp().getRenderManager().setBlobSkin(side, mSkins[side]);
+        mOptionConfig.setInteger(blobBellySetting(side), mBellies[side].toInt());
+        const Color top = side == LEFT_PLAYER ? Color(mR1, mG1, mB1) : Color(mR2, mG2, mB2);
+        getApp().getRenderManager().setBlobSkin(side, mSkins[side], top, mBellies[side]);
     }
     mOptionConfig.setInteger("display_mode",mDisplayMode);
     mOptionConfig.saveFile("config.xml");
@@ -321,7 +351,7 @@ void GraphicOptionsState::step_impl()
 
 #ifdef BLOBBY_MODERN_UI
     imgui.doText(GEN_ID,Vector2(430,10),"DISPLAY MODE",TF_SMALL_FONT);
-    imgui.doText(GEN_ID, Vector2(430, 140), "CLASSIC: COLOR + MORPHING", TF_SMALL_FONT);
+    imgui.doText(GEN_ID, Vector2(430, 140), "MORPHING: CLASSIC SKIN", TF_SMALL_FONT);
     const char* modes[]={"STRETCHED","ORIGINAL + FRAMES","ORIGINAL + BLACK BORDERS"};
     if(imgui.doButton(GEN_ID,Vector2(430,38),modes[mDisplayMode],TF_SMALL_FONT)) {
         mDisplayMode=(mDisplayMode+1)%3;
@@ -387,7 +417,7 @@ void GraphicOptionsState::step_impl()
 	imgui.doText(GEN_ID, Vector2(34.0, heightOfElement), TextManager::OP_LEFT_PLAYER);
 
 #ifdef BLOBBY_MODERN_UI
-    colorPalette(imgui, 34.0f, heightOfElement + 36, mR1, mG1, mB1);
+    playerPalette(imgui, 34, heightOfElement + 36, mSkins[0], mEditBelly[0], mR1, mG1, mB1, mBellies[0]);
     skinChoice(imgui, 34, mSkins[0]);
 #else
 	heightOfElement += standardLineHeight;
@@ -430,11 +460,11 @@ void GraphicOptionsState::step_impl()
 	{
 		float time = float(SDL_GetTicks()) / 1000.0;
 		Color ourCol = Color(mR1, mG1, mB1);
-		if (mLeftMorphing)
+		if (mLeftMorphing && mSkins[0] == BlobSkin::Classic)
 			ourCol = Color(int((sin(time*2) + 1.0) * 128),
 							int((sin(time*4) + 1.0) * 128),
 							int((sin(time*3) + 1.0) * 128));
-		imgui.doBlob(GEN_ID, Vector2(110, 500), ourCol, mSkins[0]);
+		imgui.doBlob(GEN_ID, Vector2(110, 500), ourCol, mSkins[0], mBellies[0]);
 	}
 
 	//right blob:
@@ -443,7 +473,7 @@ void GraphicOptionsState::step_impl()
 	imgui.doText(GEN_ID, Vector2(434.0, heightOfElement), TextManager::OP_RIGHT_PLAYER);
 
 #ifdef BLOBBY_MODERN_UI
-    colorPalette(imgui, 434.0f, heightOfElement + 36, mR2, mG2, mB2);
+    playerPalette(imgui, 434, heightOfElement + 36, mSkins[1], mEditBelly[1], mR2, mG2, mB2, mBellies[1]);
     skinChoice(imgui, 434, mSkins[1]);
 #else
 	heightOfElement += standardLineHeight;
@@ -486,11 +516,11 @@ void GraphicOptionsState::step_impl()
 	{
 		float time = float(SDL_GetTicks()) / 1000.0;
 		Color ourCol = Color(mR2, mG2, mB2);
-		if (mRightMorphing)
+		if (mRightMorphing && mSkins[1] == BlobSkin::Classic)
 			ourCol = Color(int((cos(time*2) + 1.0) * 128),
 							int((cos(time*4) + 1.0) * 128),
 							int((cos(time*3) + 1.0) * 128));
-		imgui.doBlob(GEN_ID, Vector2(670, 500), ourCol, mSkins[1]);
+		imgui.doBlob(GEN_ID, Vector2(670, 500), ourCol, mSkins[1], mBellies[1]);
 	}
 
 	if (imgui.doButton(GEN_ID, Vector2(224.0, 530.0), TextManager::LBL_OK))
