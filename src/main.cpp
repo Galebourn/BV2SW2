@@ -95,6 +95,9 @@ void setupPHYSFS()
 	// set read dir (files next to application)
 	{
 		std::string dataDir = fs.getBaseDir();
+#ifdef BLOBBY_WINDOWS_PLAYTEST
+        dataDir = fs.join(dataDir, "data");
+#endif
 		fs.addToSearchPath(dataDir);
 		for(const auto& archive : subdirs) {
 			fs.addToSearchPath(fs.join(dataDir, archive + ".zip"));

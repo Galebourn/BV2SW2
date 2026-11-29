@@ -25,6 +25,8 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 /* includes */
 #include <algorithm>
 #include <cstdio>
+#include "Campaign.h"
+#include "PlayerIdentity.h"
 
 #include "LocalGameState.h"
 #include "ReplaySelectionState.h"
@@ -114,8 +116,9 @@ void MainMenuState::step_impl()
     if(imgui.doButton(GEN_ID,Vector2(440,270),"TWO PLAYERS")) switchState(new ControllerSetupState(2));
     imgui.doText(GEN_ID,Vector2(40,309),"YOU AGAINST THE COMPUTER",TF_SMALL_FONT);
     imgui.doText(GEN_ID,Vector2(440,309),"TOGETHER ON THIS SWITCH",TF_SMALL_FONT);
-    if(imgui.doButton(GEN_ID,Vector2(40,350),TextManager::MNU_LABEL_OPTIONS)) switchState(new OptionState());
-    if(imgui.doButton(GEN_ID,Vector2(440,350),"CONTROLLERS")) switchState(new ControllerSetupState());
+    if(imgui.doButton(GEN_ID,Vector2(40,350),"CAMPAIGN")) switchState(new CampaignState());
+    if(imgui.doButton(GEN_ID,Vector2(440,350),TextManager::MNU_LABEL_OPTIONS)) switchState(new OptionState());
+    if(imgui.doButton(GEN_ID,Vector2(440,385),"CONTROLLERS")) switchState(new ControllerSetupState());
     if(imgui.doButton(GEN_ID,Vector2(40,410),TextManager::MNU_LABEL_ONLINE)) switchState(new OnlineSearchState());
     if(imgui.doButton(GEN_ID,Vector2(440,410),TextManager::MNU_LABEL_LAN)) switchState(new LANSearchState());
     if(imgui.doButton(GEN_ID,Vector2(40,470),TextManager::MNU_LABEL_REPLAY,TF_SMALL_FONT)) switchState(new ReplaySelectionState());
@@ -126,6 +129,8 @@ void MainMenuState::step_impl()
     imgui.doImage(GEN_ID, Vector2(400.0, 175.0), "gfx/titel.bmp");
     const float left = 34, right = 34;
     const float rows[] = {300,340,380,420,460,500,540};
+    if (imgui.doButton(GEN_ID, Vector2(410, 380), "CAMPAIGN"))
+        switchState(new CampaignState());
 	if (imgui.doButton(GEN_ID, Vector2(right, rows[0]), TextManager::MNU_LABEL_ONLINE))
 	{
 		switchState( new OnlineSearchState() );
@@ -238,6 +243,57 @@ const char* CreditsState::getStateName() const
 }
 
 
+void CampaignState::init()
+{
+    mSaveReadable = loadCampaignStage(mStage);
+    UserConfig config;
+    config.loadFile("config.xml");
+    mGradient = savedBlobSkin(config.getInteger(blobSkinSetting(0))) == BlobSkin::Gradient;
+    mTop = config.loadPlayerIdentity(LEFT_PLAYER, false).getStaticColor();
+    mBelly = Color(static_cast<unsigned>(config.getInteger(blobBellySetting(0), 0xff9435)));
+    mOutline = config.getBool(blobOutlineSetting(0));
+}
+
+void CampaignState::step_impl()
+{
+    auto& ui = getIMGUI();
+    ui.doCursor();
+    ui.doImage(GEN_ID, Vector2(400,300), "background");
+    ui.doOverlay(GEN_ID, Vector2(0,0), Vector2(800,600), Color(8,16,30), 0.94f);
+    ui.doText(GEN_ID, Vector2(400,56), "CAMPAIGN", TF_ALIGN_CENTER);
+    if (!mSaveReadable)
+    {
+        ui.doText(GEN_ID, Vector2(400,240), "COULD NOT READ CAMPAIGN SAVE", TF_ALIGN_CENTER);
+    }
+    else if (mStage == campaignLength)
+    {
+        ui.doText(GEN_ID, Vector2(400,240), "CAMPAIGN COMPLETE", TF_ALIGN_CENTER);
+        ui.doText(GEN_ID, Vector2(400,292), "ALL 17 OPPONENTS DEFEATED", TF_SMALL_FONT | TF_ALIGN_CENTER);
+    }
+    else
+    {
+        const std::string opponent = std::to_string(mStage + 1) + " / " +
+            std::to_string(campaignLength) + "   " + campaignRoster[mStage].name;
+        ui.doText(GEN_ID, Vector2(400,122), opponent, TF_ALIGN_CENTER);
+        ui.doBlob(GEN_ID, Vector2(400,216), mTop,
+            mGradient ? BlobSkin::Gradient : BlobSkin::Classic, mBelly, mOutline);
+        if (ui.doButton(GEN_ID, Vector2(400,275), mGradient ? "BLOB: GRADIENT" : "BLOB: SOLID", TF_ALIGN_CENTER))
+            mGradient = !mGradient;
+        ui.doText(GEN_ID, Vector2(400,326), "COLORS FROM GRAPHICS OPTIONS", TF_SMALL_FONT | TF_ALIGN_CENTER);
+        if (ui.doButton(GEN_ID, Vector2(400,385), mStage == 0 ? "START CAMPAIGN" : "CONTINUE", TF_ALIGN_CENTER))
+        {
+#ifdef BLOBBY_SWITCH2
+            getInputMgr().controllers().resetPlayers();
+            switchState(new ControllerSetupState(1, mStage, mGradient));
+#else
+            switchState(new LocalGameState(1, mStage, mGradient));
+#endif
+        }
+    }
+    if (ui.doButton(GEN_ID, Vector2(400,500), "BACK", TF_ALIGN_CENTER) || is_exiting())
+        switchState(new MainMenuState());
+}
+
 void ControllerSetupState::init() {
     UserConfig config; config.loadFile("config.xml");
     mRumble=config.getBool("rumble",true);
@@ -254,7 +310,7 @@ void ControllerSetupState::step_impl() {
     ui.doCursor();
     ui.doImage(GEN_ID,Vector2(400,300),"background");
     ui.doOverlay(GEN_ID,Vector2(0,0),Vector2(800,600),Color(8,16,30),0.94f);
-    ui.doText(GEN_ID,Vector2(400,24),mPlayers==2 ? "TWO PLAYERS" : mPlayers==1 ? "SINGLE PLAYER" : "CONTROLLERS",TF_ALIGN_CENTER);
+    ui.doText(GEN_ID,Vector2(400,24),mCampaignStage >= 0 ? "CAMPAIGN" : mPlayers==2 ? "TWO PLAYERS" : mPlayers==1 ? "SINGLE PLAYER" : "CONTROLLERS",TF_ALIGN_CENTER);
     ui.doText(GEN_ID,Vector2(400,70),"PAIRED JOY-CONS OR PRO: PRESS L+R TO JOIN",TF_SMALL_FONT|TF_ALIGN_CENTER);
     ui.doText(GEN_ID,Vector2(400,94),"SINGLE JOY-CON: HOLD SIDEWAYS AND PRESS SL+SR",TF_SMALL_FONT|TF_ALIGN_CENTER);
 #ifdef BLOBBY_SWITCH2
@@ -266,6 +322,7 @@ void ControllerSetupState::step_impl() {
         ui.doOverlay(GEN_ID,Vector2(x,135),Vector2(x+352,250),Color(16,30,55),1);
         ui.doText(GEN_ID,Vector2(x+16,150),p==0 ? "PLAYER 1" : "PLAYER 2");
         std::string name=p==1 && mPlayers==1 ? "COMPUTER OPPONENT" : "PRESS L+R OR SL+SR";
+        if (p == 1 && mCampaignStage >= 0) name = campaignRoster[mCampaignStage].name;
 #ifdef BLOBBY_SWITCH2
         if(p==0 || mPlayers!=1) name=pads.playerName(p);
 #endif
@@ -308,7 +365,7 @@ void ControllerSetupState::step_impl() {
 #ifdef BLOBBY_SWITCH2
                 pads.endAssignment();
 #endif
-                switchState(new LocalGameState(mPlayers));
+                switchState(new LocalGameState(mPlayers, mCampaignStage, mGradient));
             }
         } else ui.doText(GEN_ID,Vector2(160,515),"WAITING FOR PLAYERS",TF_SMALL_FONT);
     }
@@ -316,6 +373,7 @@ void ControllerSetupState::step_impl() {
 #ifdef BLOBBY_SWITCH2
         pads.endAssignment();
 #endif
-        switchState(new MainMenuState());
+        if (mCampaignStage >= 0) switchState(new CampaignState());
+        else switchState(new MainMenuState());
     }
 }

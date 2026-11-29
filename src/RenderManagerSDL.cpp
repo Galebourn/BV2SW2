@@ -91,7 +91,7 @@ constexpr int profileWidth = 75;
 constexpr int profileHeight = 89 + capHeight;
 constexpr int profileFrameCount = 5;
 constexpr int royalProfileCount = 3;
-constexpr int profileSpriteCount = 5;
+constexpr int profileSpriteCount = 17;
 
 int profileSpriteRow(BlobSkin skin)
 {
@@ -102,6 +102,18 @@ int profileSpriteRow(BlobSkin skin)
         case BlobSkin::StarGala: return 2;
         case BlobSkin::Yoshi: return 3;
         case BlobSkin::Kirby: return 4;
+        case BlobSkin::CaptainSyrup: return 5;
+        case BlobSkin::Ashley: return 6;
+        case BlobSkin::ScarletStage: return 7;
+        case BlobSkin::JungleTie: return 8;
+        case BlobSkin::EmberShell: return 9;
+        case BlobSkin::Samus: return 10;
+        case BlobSkin::Link: return 11;
+        case BlobSkin::Ganondorf: return 12;
+        case BlobSkin::RedCap: return 13;
+        case BlobSkin::GreenCap: return 14;
+        case BlobSkin::GoldCap: return 15;
+        case BlobSkin::VioletCap: return 16;
         default: return -1;
     }
 }
@@ -434,6 +446,17 @@ void RenderManagerSDL::init(int xResolution, int yResolution, bool fullscreen)
 	SDL_FreeSurface(tmpSurface);
 
 #ifdef BLOBBY_MODERN_UI
+    const char* auraFile = "gfx/campaign-aura.bmp";
+    if (FileSystem::getSingleton().exists(auraFile))
+    {
+        SDL_Surface* aura = loadSurface(auraFile);
+        if (aura && aura->w == 505 && aura->h == 121)
+        {
+            mCampaignAura = SDL_CreateTextureFromSurface(mRenderer, aura);
+            if (mCampaignAura) SDL_SetTextureBlendMode(mCampaignAura, SDL_BLENDMODE_BLEND);
+        }
+        SDL_FreeSurface(aura);
+    }
     const char* profileFile = "gfx/royal-profiles.bmp";
     if (FileSystem::getSingleton().exists(profileFile))
     {
@@ -653,6 +676,7 @@ RenderManagerSDL::~RenderManagerSDL()
             if (texture)
                 SDL_DestroyTexture(texture);
     if (mProfileSprites) SDL_DestroyTexture(mProfileSprites);
+    if (mCampaignAura) SDL_DestroyTexture(mCampaignAura);
     if (mHueWheel) SDL_DestroyTexture(mHueWheel);
     if (mColorSquare) SDL_DestroyTexture(mColorSquare);
     SDL_DestroyRenderer(mRenderer);
@@ -936,6 +960,13 @@ bool RenderManagerSDL::drawCostume(BlobSkin skin, int frame, SDL_Rect position, 
     {
         const SDL_Rect source{frame * profileWidth, row * profileHeight, profileWidth, profileHeight};
         const auto flip = slot % MAX_PLAYERS == RIGHT_PLAYER ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
+        if (skin == BlobSkin::Ganondorf && mCampaignAura)
+        {
+            const SDL_Rect auraFrame{int(SDL_GetTicks() / 95 % 5) * 101, 0, 101, 121};
+            const SDL_Rect auraPosition{position.x - 13 * position.w / 75, position.y - 10 * position.h / 105,
+                101 * position.w / 75, 121 * position.h / 105};
+            SDL_RenderCopyEx(mRenderer, mCampaignAura, &auraFrame, &auraPosition, 0, nullptr, flip);
+        }
         drawBlobTexture(mProfileSprites, position, outline, &source, flip);
         return true;
     }

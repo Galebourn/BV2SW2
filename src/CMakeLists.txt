@@ -63,7 +63,7 @@ set (blobby_SRC ${common_SRC} ${inputdevice_SRC}
 	replays/ReplayLoader.cpp
 	state/State.cpp state/State.h
 	state/GameState.cpp state/GameState.h
-	state/LocalGameState.cpp state/LocalGameState.h
+	state/LocalGameState.cpp state/LocalGameState.h state/Campaign.cpp state/Campaign.h
 	state/NetworkState.cpp state/NetworkState.h
 	state/OptionsState.cpp state/OptionsState.h
 	state/NetworkSearchState.cpp state/NetworkSearchState.h
@@ -171,6 +171,11 @@ endif ()
 if (MSYS)
 	set_target_properties(blobby PROPERTIES LINK_FLAGS "-mwindows") # disable the console window
 	set_target_properties(blobby-server PROPERTIES LINK_FLAGS "-mconsole") # enable the console window
+endif()
+
+option(BUILD_WINDOWS_CAMPAIGN_PLAYTEST "Use the modern UI and a separate save directory on Windows" OFF)
+if (WIN32 AND BUILD_WINDOWS_CAMPAIGN_PLAYTEST)
+    target_compile_definitions(blobby PRIVATE BLOBBY_MODERN_UI BLOBBY_WINDOWS_PLAYTEST NOMINMAX)
 endif()
 
 if (WIN32)

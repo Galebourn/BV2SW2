@@ -35,6 +35,8 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include <physfs.h>
 #ifdef BLOBBY_SWITCH2
 #include <sys/stat.h>
+#elif defined(BLOBBY_WINDOWS_PLAYTEST)
+#include <direct.h>
 #endif
 
 /* implementation */
@@ -156,6 +158,10 @@ std::string FileSystem::getPrefDir()
 	#ifdef BLOBBY_SWITCH2
     const char* dir = "sdmc:/switch/blobby2/user";
     ::mkdir(dir, 0777);
+    return dir;
+#elif defined(BLOBBY_WINDOWS_PLAYTEST)
+    const auto dir = join(getBaseDir(), "user");
+    ::_mkdir(dir.c_str());
     return dir;
 #else
     return PHYSFS_getPrefDir("org.dk", "blobby");

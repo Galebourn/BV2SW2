@@ -48,15 +48,18 @@ static void shot(BlobbyApp& app, const char* path)
 static void checkProfileSprites(BlobbyApp& app)
 {
     SDL_Surface* bmp = SDL_LoadBMP("data/gfx/royal-profiles.bmp");
-    assert(bmp && bmp->w == 375 && bmp->h == 525);
+    assert(bmp && bmp->w == 375 && bmp->h == 1785);
     SDL_Surface* atlas = SDL_ConvertSurfaceFormat(bmp, SDL_PIXELFORMAT_ABGR8888, 0);
     SDL_FreeSurface(bmp);
     assert(atlas);
 
     auto& renderer = app.getRenderManager();
     auto* sdl = SDL_GetRenderer(app.getWindow());
-    const BlobSkin skins[] = {BlobSkin::RoseGala, BlobSkin::SunGala, BlobSkin::StarGala, BlobSkin::Yoshi, BlobSkin::Kirby};
-    for (int row = 0; row < 5; ++row)
+    const BlobSkin skins[] = {BlobSkin::RoseGala, BlobSkin::SunGala, BlobSkin::StarGala, BlobSkin::Yoshi, BlobSkin::Kirby,
+        BlobSkin::CaptainSyrup, BlobSkin::Ashley, BlobSkin::ScarletStage, BlobSkin::JungleTie,
+        BlobSkin::EmberShell, BlobSkin::Samus, BlobSkin::Link, BlobSkin::Ganondorf,
+        BlobSkin::RedCap, BlobSkin::GreenCap, BlobSkin::GoldCap, BlobSkin::VioletCap};
+    for (int row = 0; row < static_cast<int>(sizeof(skins) / sizeof(skins[0])); ++row)
     {
         renderer.drawOverlay(1, Vector2(0,0), Vector2(800,600), Color(13,19,28));
         renderer.drawBlob(Vector2(200,300), Color(), skins[row]);
@@ -70,6 +73,8 @@ static void checkProfileSprites(BlobbyApp& app)
         const SDL_Color match = source[38];
         const SDL_Color rendered = left[48*75+38];
         assert(match.a == 255 && match.r == rendered.r && match.g == rendered.g && match.b == rendered.b);
+        // The aura advances on its own clock between draws.
+        if (skins[row] == BlobSkin::Ganondorf) continue;
         for (int y = 0; y < 105; ++y)
             for (int x = 0; x < 75; ++x)
             {
@@ -295,8 +300,14 @@ int main(int argc, char** argv)
     key(SDLK_ESCAPE); screen();
     assert(std::string(app.getCurrenStateName())=="MainMenuState");
     screen(); key(SDLK_DOWN); screen();
-    key(SDLK_DOWN, true); screen(); // Holding Down cannot skip Options.
+    key(SDLK_DOWN, true); screen(); // Holding Down cannot skip Campaign.
     key(SDLK_RETURN); screen();
+    assert(std::string(app.getCurrenStateName())=="CampaignState");
+    key(SDLK_ESCAPE); screen();
+    assert(std::string(app.getCurrenStateName())=="MainMenuState");
+    screen();
+    touch(SDL_FINGERDOWN,480,357); screen();
+    touch(SDL_FINGERUP,480,357); screen();
     assert(std::string(app.getCurrenStateName())=="OptionState");
     app.switchToState(std::unique_ptr<State>(new MainMenuState()));
     screen(); screen(); key(SDLK_RETURN); screen();
@@ -354,7 +365,10 @@ int main(int argc, char** argv)
     tapGame(480,44); assert(renderer.getDisplayMode()==1);
     assert(savedBlobSkin(2) == BlobSkin::Classic);
 
-    tapGame(242,168); // Previous from Classic wraps to Kirby.
+    tapGame(242,168); // Previous from Classic wraps to Ganondorf.
+    tapGame(242,168); // Ashley.
+    tapGame(242,168); // Captain Syrup.
+    tapGame(242,168); // Kirby.
     tapGame(242,168); // Yoshi.
     tapGame(242,168); // Samus.
 

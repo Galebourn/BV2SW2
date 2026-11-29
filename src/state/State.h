@@ -20,6 +20,8 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 #pragma once
 
+#include "Color.h"
+
 #include <memory>
 #include <string>
 
@@ -102,15 +104,32 @@ private:
 	float mYPosition;
 };
 
+class CampaignState : public State {
+public:
+    void init() override;
+    void step_impl() override;
+    const char* getStateName() const override { return "CampaignState"; }
+private:
+    int mStage = 0;
+    bool mSaveReadable = true;
+    bool mGradient = false;
+    Color mTop;
+    Color mBelly;
+    bool mOutline = false;
+};
+
 // players==0 opens controller settings; 1/2 prepares a local match.
 class ControllerSetupState : public State {
 public:
-    explicit ControllerSetupState(int players=0):mPlayers(players) {}
+    explicit ControllerSetupState(int players=0, int campaignStage=-1, bool gradient=false)
+        : mPlayers(players), mCampaignStage(campaignStage), mGradient(gradient) {}
     void init() override;
     void step_impl() override;
     const char* getStateName() const override { return "ControllerSetupState"; }
 private:
     int mPlayers;
+    int mCampaignStage;
+    bool mGradient;
     bool mRumble=true;
     std::string mMessage;
 };

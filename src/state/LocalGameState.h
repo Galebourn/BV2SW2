@@ -32,7 +32,7 @@ class IUserConfigReader;
 class LocalGameState : public GameState
 {
 	public:
-        explicit LocalGameState(int players = 0);
+        explicit LocalGameState(int players = 0, int campaignStage = -1, bool gradient = false);
 		~LocalGameState() override;
 
 		// implementation of the State Interface
@@ -45,6 +45,10 @@ class LocalGameState : public GameState
 
 		bool mWinner;
         int mLocalPlayers;
+        int mCampaignStage;
+        bool mCampaignGradient;
+        bool mCampaignSaved = false;
+        void leaveMatch();
         bool mHuman[2] = {false,false};
 
 		std::unique_ptr<ReplayRecorder> mRecorder;

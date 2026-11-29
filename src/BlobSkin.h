@@ -2,7 +2,7 @@
 
 enum class BlobSkin {
     Classic, RedCap, RetiredTrailCrew, GreenCap, GoldCap, VioletCap, RoseGala,
-    SunGala, StarGala, ScarletStage, JungleTie, EmberShell, Gradient, Link, Samus, Yoshi, Kirby, Count
+    SunGala, StarGala, ScarletStage, JungleTie, EmberShell, Gradient, Link, Samus, Yoshi, Kirby, CaptainSyrup, Ashley, Ganondorf, Count
 };
 constexpr int blobSkinCount = static_cast<int>(BlobSkin::Count);
 // Yoshi and Kirby are supplied by the sprite sheet, after the procedural costume IDs.
