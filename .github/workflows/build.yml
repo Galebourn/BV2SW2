@@ -107,23 +107,23 @@ jobs:
           PYCODE
 
       - name: Publish Campaign Unlocks
-        if: github.ref == 'refs/heads/codex/switch2-blob-skins' && github.event.head_commit.message == 'Release Switch 2 Edition v1.2.1 Campaign Unlocks'
+        if: github.ref == 'refs/heads/codex/switch2-blob-skins' && github.event.head_commit.message == 'Release Switch 2 Edition v1.2.2 Campaign Unlocks'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mv blobby-volley-2-switch-2-edition.zip blobby-volley-2-switch-2-edition-v1.2.1-campaign-unlocks.zip
+          mv blobby-volley-2-switch-2-edition.zip blobby-volley-2-switch-2-edition-v1.2.2-campaign-unlocks.zip
           cat > release-notes.md <<'NOTES'
-          **Campaign Unlocks edition**
-
-          - Start with Classic and Gradient. Defeat a Campaign opponent to unlock their skin in the picker.
-          - Existing Campaign wins count toward unlocks. Keep your existing switch/blobby2/user folder when updating.
-          - Includes all 17 opponents, the updated main menu, ten courts, and the Switch 2 Edition icon.
+          - Campaign matches require at least five points and a two-point lead. A 5–4 match continues and a 6–4 match ends.
+          - The clock shows elapsed time. Campaign has no time limit.
+          - Name your blob from the Campaign screen. The name is saved separately from regular play.
+          - Options, Controllers, and LAN Game now use the same spacing as the other main-menu rows.
+          - Classic and Gradient are available immediately. Campaign wins unlock the matching opponent skins, and existing wins count.
 
           For the edition with every skin available immediately, use the [v1.2.0 all-skins-unlocked release](https://github.com/Galebourn/BV2SW2/releases/tag/switch2-edition-v1.2.0).
 
-          Extract the full ZIP to the SD card root for the matching game assets. The standalone NRO is also attached.
+          Extract the full ZIP to your SD card root for the matching game assets. Keep your existing switch/blobby2/user folder.
           NOTES
-          gh release create switch2-edition-v1.2.1-campaign-unlocks \
-            blobby-volley-2-switch-2-edition-v1.2.1-campaign-unlocks.zip dist/switch/blobby2/blobby.nro \
-            --target "$GITHUB_SHA" --title "Blobby Volley 2 Switch 2 Edition v1.2.1 – Campaign Unlocks" \
+          gh release create switch2-edition-v1.2.2-campaign-unlocks \
+            blobby-volley-2-switch-2-edition-v1.2.2-campaign-unlocks.zip dist/switch/blobby2/blobby.nro \
+            --target "$GITHUB_SHA" --title "Blobby Volley 2 Switch 2 Edition v1.2.2 – Campaign Unlocks" \
             --notes-file release-notes.md --latest
