@@ -107,23 +107,22 @@ jobs:
           PYCODE
 
       - name: Publish Campaign Unlocks
-        if: github.ref == 'refs/heads/codex/switch2-blob-skins' && github.event.head_commit.message == 'Release Switch 2 Edition v1.2.2 Campaign Unlocks'
+        if: github.ref == 'refs/heads/codex/switch2-blob-skins' && github.event.head_commit.message == 'Release Switch 2 Edition v1.2.3 Campaign Unlocks'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mv blobby-volley-2-switch-2-edition.zip blobby-volley-2-switch-2-edition-v1.2.2-campaign-unlocks.zip
+          mv blobby-volley-2-switch-2-edition.zip blobby-volley-2-switch-2-edition-v1.2.3-campaign-unlocks.zip
           cat > release-notes.md <<'NOTES'
-          - Campaign matches require at least five points and a two-point lead. A 5–4 match continues and a 6–4 match ends.
-          - The clock shows elapsed time. Campaign has no time limit.
-          - Name your blob from the Campaign screen. The name is saved separately from regular play.
-          - Options, Controllers, and LAN Game now use the same spacing as the other main-menu rows.
-          - Classic and Gradient are available immediately. Campaign wins unlock the matching opponent skins, and existing wins count.
+          - Fixed Campaign checkpoints on Switch 2 by alternating between two save files. The game can recover a complete pending checkpoint from an older build, including wins that previously showed Save Failed.
+          - Both player-name fields in Options now use the same native Switch keyboard as Campaign.
+          - Reordered the ten backgrounds with Strand 2 first. All 17 Campaign opponents have assigned courts, including Palm-Shore for Link. Your normal background is restored when you leave Campaign.
+          - Campaign still requires five points and a two-point lead. The clock shows elapsed time, and beating opponents unlocks their skins.
 
-          For the edition with every skin available immediately, use the [v1.2.0 all-skins-unlocked release](https://github.com/Galebourn/BV2SW2/releases/tag/switch2-edition-v1.2.0).
+          Extract the full ZIP to your SD card root. Keep the existing switch/blobby2/user folder and all its files, including campaign.save.tmp if present.
 
-          Extract the full ZIP to your SD card root for the matching game assets. Keep your existing switch/blobby2/user folder.
+          For every skin available immediately, use the [v1.2.0 all-skins-unlocked release](https://github.com/Galebourn/BV2SW2/releases/tag/switch2-edition-v1.2.0).
           NOTES
-          gh release create switch2-edition-v1.2.2-campaign-unlocks \
-            blobby-volley-2-switch-2-edition-v1.2.2-campaign-unlocks.zip dist/switch/blobby2/blobby.nro \
-            --target "$GITHUB_SHA" --title "Blobby Volley 2 Switch 2 Edition v1.2.2 – Campaign Unlocks" \
+          gh release create switch2-edition-v1.2.3-campaign-unlocks \
+            blobby-volley-2-switch-2-edition-v1.2.3-campaign-unlocks.zip dist/switch/blobby2/blobby.nro \
+            --target "$GITHUB_SHA" --title "Blobby Volley 2 Switch 2 Edition v1.2.3 – Campaign Unlocks" \
             --notes-file release-notes.md --latest
