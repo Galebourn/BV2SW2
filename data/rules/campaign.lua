@@ -4,5 +4,5 @@ __TITLE__ = "Campaign"
 SCORE_TO_WIN = 5
 
 function IsWinning(left, right)
-    return math.max(left, right) >= SCORE_TO_WIN
+    return math.max(left, right) >= SCORE_TO_WIN and math.abs(left - right) >= 2
 end

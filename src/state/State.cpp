@@ -312,7 +312,7 @@ void CampaignState::step_impl()
         const std::string opponent = std::to_string(mStage + 1) + " / " +
             std::to_string(campaignLength) + "   " + campaignRoster[mStage].name;
         ui.doText(GEN_ID, Vector2(400,110), opponent, TF_ALIGN_CENTER);
-        ui.doText(GEN_ID, Vector2(400,145), "FIRST TO 5 POINTS", TF_SMALL_FONT | TF_ALIGN_CENTER);
+        ui.doText(GEN_ID, Vector2(400,145), "FIRST TO 5 POINTS, WIN BY 2", TF_SMALL_FONT | TF_ALIGN_CENTER);
         ui.doBlob(GEN_ID, Vector2(400,216), mTop,
             mGradient ? BlobSkin::Gradient : BlobSkin::Classic, mBelly, mOutline);
         if (ui.doButton(GEN_ID, Vector2(400,275), mGradient ? "BLOB: GRADIENT" : "BLOB: SOLID", TF_ALIGN_CENTER))

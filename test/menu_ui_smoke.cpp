@@ -218,7 +218,22 @@ int main(int argc, char** argv)
         rules->onServe();
         rules->onBallHitsGround(scorer == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER);
         assert(rules->getScore(scorer) == 5);
-        assert(rules->getWinningPlayer() == scorer);
+        assert(rules->getWinningPlayer() == NO_PLAYER);
+
+        auto extended = createGameLogic(campaignRules, 15);
+        extended->setScore(scorer, 5);
+        extended->setScore(scorer == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER, 4);
+        extended->onServe();
+        extended->onBallHitsGround(scorer == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER);
+        assert(extended->getScore(scorer) == 6);
+        assert(extended->getWinningPlayer() == scorer);
+
+        auto belowTarget = createGameLogic(campaignRules, 15);
+        belowTarget->setScore(scorer, 3);
+        belowTarget->onServe();
+        belowTarget->onBallHitsGround(scorer == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER);
+        assert(belowTarget->getScore(scorer) == 4);
+        assert(belowTarget->getWinningPlayer() == NO_PLAYER);
     }
     benchmarkBalanced();
 
