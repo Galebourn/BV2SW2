@@ -45,18 +45,18 @@ static void shot(BlobbyApp& app, const char* path)
     assert(SDL_SaveBMP(surface,path)==0);
     SDL_FreeSurface(surface);
 }
-static void checkRoyalProfiles(BlobbyApp& app)
+static void checkProfileSprites(BlobbyApp& app)
 {
     SDL_Surface* bmp = SDL_LoadBMP("data/gfx/royal-profiles.bmp");
-    assert(bmp && bmp->w == 375 && bmp->h == 315);
+    assert(bmp && bmp->w == 375 && bmp->h == 525);
     SDL_Surface* atlas = SDL_ConvertSurfaceFormat(bmp, SDL_PIXELFORMAT_ABGR8888, 0);
     SDL_FreeSurface(bmp);
     assert(atlas);
 
     auto& renderer = app.getRenderManager();
     auto* sdl = SDL_GetRenderer(app.getWindow());
-    const BlobSkin skins[] = {BlobSkin::RoseGala, BlobSkin::SunGala, BlobSkin::StarGala};
-    for (int row = 0; row < 3; ++row)
+    const BlobSkin skins[] = {BlobSkin::RoseGala, BlobSkin::SunGala, BlobSkin::StarGala, BlobSkin::Yoshi, BlobSkin::Kirby};
+    for (int row = 0; row < 5; ++row)
     {
         renderer.drawOverlay(1, Vector2(0,0), Vector2(800,600), Color(13,19,28));
         renderer.drawBlob(Vector2(200,300), Color(), skins[row]);
@@ -211,7 +211,7 @@ int main(int argc, char** argv)
     BlobbyApp app(std::unique_ptr<State>(new MainMenuState()),config);
     auto& gui=app.getIMGUI();
     auto& renderer=app.getRenderManager();
-    checkRoyalProfiles(app);
+    checkProfileSprites(app);
     renderer.refresh();
     bool yes=false,no=false;
     auto dialog=[&]() {
@@ -354,7 +354,9 @@ int main(int argc, char** argv)
     tapGame(480,44); assert(renderer.getDisplayMode()==1);
     assert(savedBlobSkin(2) == BlobSkin::Classic);
 
-    tapGame(242,168); // Previous from Classic wraps to Samus.
+    tapGame(242,168); // Previous from Classic wraps to Kirby.
+    tapGame(242,168); // Yoshi.
+    tapGame(242,168); // Samus.
 
     tapGame(242,168); // Link.
 

@@ -87,7 +87,8 @@ class RenderManagerSDL : public RenderManager
         };
         GradientFrames mGradients[MAX_PLAYERS * 2];
         bool mOutline[MAX_PLAYERS]{};
-        SDL_Texture* mRoyalProfiles = nullptr;
+        SDL_Texture* mProfileSprites = nullptr;
+        int mProfileSpriteRows = 0;
         SDL_Texture* mHueWheel = nullptr;
         SDL_Texture* mColorSquare = nullptr;
         int mSquareHue = -1;

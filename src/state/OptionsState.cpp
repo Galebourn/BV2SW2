@@ -126,7 +126,7 @@ void skinChoice(IMGUI& menu, float x, BlobSkin& skin)
 {
     const char* names[blobSkinCount] = {
         "CLASSIC", "MARIO", "", "LUIGI", "WARIO", "WALUIGI", "PEACH", "DAISY",
-        "ROSALINA", "PAULINE", "DK", "BOWSER", "GRADIENT", "LINK", "SAMUS"
+        "ROSALINA", "PAULINE", "DK", "BOWSER", "GRADIENT", "LINK", "SAMUS", "YOSHI", "KIRBY"
     };
     int next = static_cast<int>(skin);
     if (menu.doButton(menu.getNextId(), Vector2(x + 72, 162),

@@ -91,14 +91,17 @@ constexpr int profileWidth = 75;
 constexpr int profileHeight = 89 + capHeight;
 constexpr int profileFrameCount = 5;
 constexpr int royalProfileCount = 3;
+constexpr int profileSpriteCount = 5;
 
-int royalProfileRow(BlobSkin skin)
+int profileSpriteRow(BlobSkin skin)
 {
     switch (skin)
     {
         case BlobSkin::RoseGala: return 0;
         case BlobSkin::SunGala: return 1;
         case BlobSkin::StarGala: return 2;
+        case BlobSkin::Yoshi: return 3;
+        case BlobSkin::Kirby: return 4;
         default: return -1;
     }
 }
@@ -435,11 +438,16 @@ void RenderManagerSDL::init(int xResolution, int yResolution, bool fullscreen)
     if (FileSystem::getSingleton().exists(profileFile))
     {
         SDL_Surface* profiles = loadSurface(profileFile);
-        if (profiles->w == profileWidth * profileFrameCount && profiles->h == profileHeight * royalProfileCount)
+        const auto rows = profiles->h / profileHeight;
+        if (profiles->w == profileWidth * profileFrameCount && profiles->h % profileHeight == 0 &&
+            rows >= royalProfileCount && rows <= profileSpriteCount)
         {
-            mRoyalProfiles = SDL_CreateTextureFromSurface(mRenderer, profiles);
-            if (mRoyalProfiles)
-                SDL_SetTextureBlendMode(mRoyalProfiles, SDL_BLENDMODE_BLEND);
+            mProfileSprites = SDL_CreateTextureFromSurface(mRenderer, profiles);
+            if (mProfileSprites)
+            {
+                mProfileSpriteRows = rows;
+                SDL_SetTextureBlendMode(mProfileSprites, SDL_BLENDMODE_BLEND);
+            }
         }
         SDL_FreeSurface(profiles);
     }
@@ -644,7 +652,7 @@ RenderManagerSDL::~RenderManagerSDL()
         for (auto* texture : gradient.frames)
             if (texture)
                 SDL_DestroyTexture(texture);
-    if (mRoyalProfiles) SDL_DestroyTexture(mRoyalProfiles);
+    if (mProfileSprites) SDL_DestroyTexture(mProfileSprites);
     if (mHueWheel) SDL_DestroyTexture(mHueWheel);
     if (mColorSquare) SDL_DestroyTexture(mColorSquare);
     SDL_DestroyRenderer(mRenderer);
@@ -923,14 +931,16 @@ bool RenderManagerSDL::drawCostume(BlobSkin skin, int frame, SDL_Rect position, 
         return false;
     position.y -= capHeight;
     position.h += capHeight;
-    const int row = royalProfileRow(skin);
-    if (mRoyalProfiles && row >= 0)
+    const int row = profileSpriteRow(skin);
+    if (mProfileSprites && row >= 0 && row < mProfileSpriteRows)
     {
         const SDL_Rect source{frame * profileWidth, row * profileHeight, profileWidth, profileHeight};
         const auto flip = slot % MAX_PLAYERS == RIGHT_PLAYER ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
-        drawBlobTexture(mRoyalProfiles, position, outline, &source, flip);
+        drawBlobTexture(mProfileSprites, position, outline, &source, flip);
         return true;
     }
+    if (skin >= BlobSkin::Yoshi)
+        return false;
 
     SDL_Texture* texture;
     if (skin == BlobSkin::Gradient)
