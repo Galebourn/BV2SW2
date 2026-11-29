@@ -51,6 +51,9 @@ private:
 	unsigned mPlayerOptions[MAX_PLAYERS];
 	std::string mPlayerName[MAX_PLAYERS];
 	unsigned mPlayerNamePosition[MAX_PLAYERS];
+#ifdef BLOBBY_SWITCH2
+    bool mNameKeyboardUnavailable = false;
+#endif
 	unsigned mBotStrength[MAX_PLAYERS];
 };
 

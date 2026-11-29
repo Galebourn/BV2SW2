@@ -27,9 +27,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include <cstdio>
 #include "Campaign.h"
 #include "PlayerIdentity.h"
-#ifdef BLOBBY_SWITCH2
-#include <switch.h>
-#endif
+#include "input_device/SwitchNameKeyboard.h"
 
 #include "LocalGameState.h"
 #include "ReplaySelectionState.h"
@@ -322,22 +320,10 @@ void CampaignState::step_impl()
         const std::string nameButton = "BLOB NAME: " + mBlobName;
         if (ui.doButton(GEN_ID, Vector2(400,362), nameButton, TF_SMALL_FONT | TF_ALIGN_CENTER))
         {
-            SwkbdConfig keyboard{};
-            if (R_SUCCEEDED(swkbdCreate(&keyboard, 0)))
-            {
-                char name[campaignNameLimit * 4 + 1]{};
-                swkbdConfigMakePresetDefault(&keyboard);
-                swkbdConfigSetHeaderText(&keyboard, "Name your Campaign blob");
-                swkbdConfigSetInitialText(&keyboard, mBlobName.c_str());
-                swkbdConfigSetStringLenMax(&keyboard, campaignNameLimit);
-                if (R_SUCCEEDED(swkbdShow(&keyboard, name, sizeof(name))))
-                {
-                    mBlobName = name;
-                    mNameError.clear();
-                }
-                swkbdClose(&keyboard);
-            }
-            else
+            const auto result = editSwitchName(mBlobName, "Name your Campaign blob", campaignNameLimit);
+            if (result == SwitchKeyboardResult::Accepted)
+                mNameError.clear();
+            else if (result == SwitchKeyboardResult::Unavailable)
                 mNameError = "COULD NOT OPEN KEYBOARD";
         }
 #else

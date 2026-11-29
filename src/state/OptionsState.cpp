@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 /* header include */
 #include "OptionsState.h"
 #include "Campaign.h"
+#include "input_device/SwitchNameKeyboard.h"
 
 /* includes */
 #include <algorithm>
@@ -210,7 +211,18 @@ void OptionState::step_impl()
         menu.doOverlay(menu.getNextId(), Vector2(x-12,60), Vector2(x+350,315), Color(12,24,48), 0.94f);
         menu.doOverlay(menu.getNextId(), Vector2(x-12,60), Vector2(x+350,63), side == 0 ? Color(80,145,255) : Color(255,100,140), 1.0f);
         menu.doText(menu.getNextId(), Vector2(x,68), side == 0 ? "PLAYER 1" : "PLAYER 2", TF_SMALL_FONT);
+#ifdef BLOBBY_SWITCH2
+        const std::string nameLabel = mPlayerName[side].empty() ? "ENTER NAME" : mPlayerName[side];
+        if (menu.doButton(menu.getNextId(), Vector2(x,88), nameLabel, TF_SMALL_FONT))
+        {
+            getInputMgr().controllers().stopAll();
+            const auto result = editSwitchName(mPlayerName[side],
+                side == LEFT_PLAYER ? "Player 1 name" : "Player 2 name", 13);
+            mNameKeyboardUnavailable = result == SwitchKeyboardResult::Unavailable;
+        }
+#else
         menu.doEditbox(menu.getNextId(), Vector2(x,88), 13, mPlayerName[side], mPlayerNamePosition[side]);
+#endif
         menu.doText(menu.getNextId(), Vector2(x,134), "HUMAN / BOT", TF_SMALL_FONT);
         optionStepper(menu, x, 168, mScriptNames, mPlayerOptions[side]);
         menu.doText(menu.getNextId(), Vector2(x,230), TextManager::OP_DIFFICULTY, TF_SMALL_FONT);
@@ -219,6 +231,10 @@ void OptionState::step_impl()
         mBotStrength[side] = static_cast<unsigned>((1.0f-strength)*25.0f+0.5f);
         menu.doText(menu.getNextId(), Vector2(x+225,265), strength>0.66f ? TextManager::OP_STRONG : (strength>0.33f ? TextManager::OP_MEDIUM : TextManager::OP_WEAK), TF_SMALL_FONT);
     }
+#ifdef BLOBBY_SWITCH2
+    if (mNameKeyboardUnavailable)
+        menu.doText(menu.getNextId(), Vector2(400,465), "COULD NOT OPEN KEYBOARD", TF_SMALL_FONT | TF_ALIGN_CENTER);
+#endif
     menu.doText(menu.getNextId(), Vector2(32,345), "MORE SETTINGS", TF_SMALL_FONT);
     if (menu.doButton(menu.getNextId(), Vector2(32,378), TextManager::OP_INPUT_OP, TF_SMALL_FONT))
     { save(); switchState(new ControllerSetupState()); }
