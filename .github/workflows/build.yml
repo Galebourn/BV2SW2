@@ -106,21 +106,24 @@ jobs:
               assert 'switch/blobby2/data/backgrounds.zip' in archive.namelist()
           PYCODE
 
-      - name: Publish Switch 2 Edition Campaign
-        if: github.ref == 'refs/heads/codex/switch2-blob-skins' && github.event.head_commit.message == 'Release Switch 2 Edition v1.2.0'
+      - name: Publish Campaign Unlocks
+        if: github.ref == 'refs/heads/codex/switch2-blob-skins' && github.event.head_commit.message == 'Release Switch 2 Edition v1.2.1 Campaign Unlocks'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mv blobby-volley-2-switch-2-edition.zip blobby-volley-2-switch-2-edition-v1.2.0.zip
+          mv blobby-volley-2-switch-2-edition.zip blobby-volley-2-switch-2-edition-v1.2.1-campaign-unlocks.zip
           cat > release-notes.md <<'NOTES'
-          - Added a 17-opponent Campaign with automatic checkpoints and retries. The Balanced bot gets stronger as you advance to Ganondorf.
-          - Updated all 17 character-inspired blob skins, including the side-facing Mario, Luigi, Wario, and Waluigi sprites and Ganondorf's animated red aura.
-          - Moved Campaign into the old Options slot and placed Options above Controllers.
-          - Includes ten courts, the color picker and RGB gradients, blob outlines, and a new Switch 2 Edition app icon.
+          **Campaign Unlocks edition**
 
-          Extract the ZIP to your SD card root and keep your existing switch/blobby2/user folder. The standalone NRO is included for convenience. Use the ZIP for the matching game assets.
+          - Start with Classic and Gradient. Defeat a Campaign opponent to unlock their skin in the picker.
+          - Existing Campaign wins count toward unlocks. Keep your existing switch/blobby2/user folder when updating.
+          - Includes all 17 opponents, the updated main menu, ten courts, and the Switch 2 Edition icon.
+
+          For the edition with every skin available immediately, use the [v1.2.0 all-skins-unlocked release](https://github.com/Galebourn/BV2SW2/releases/tag/switch2-edition-v1.2.0).
+
+          Extract the full ZIP to the SD card root for the matching game assets. The standalone NRO is also attached.
           NOTES
-          gh release create switch2-edition-v1.2.0 \
-            blobby-volley-2-switch-2-edition-v1.2.0.zip dist/switch/blobby2/blobby.nro \
-            --target "$GITHUB_SHA" --title "Blobby Volley 2 Switch 2 Edition v1.2.0" \
+          gh release create switch2-edition-v1.2.1-campaign-unlocks \
+            blobby-volley-2-switch-2-edition-v1.2.1-campaign-unlocks.zip dist/switch/blobby2/blobby.nro \
+            --target "$GITHUB_SHA" --title "Blobby Volley 2 Switch 2 Edition v1.2.1 – Campaign Unlocks" \
             --notes-file release-notes.md --latest
