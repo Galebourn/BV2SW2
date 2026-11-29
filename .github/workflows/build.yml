@@ -106,12 +106,21 @@ jobs:
               assert 'switch/blobby2/data/backgrounds.zip' in archive.namelist()
           PYCODE
 
-      - name: Publish Switch 2 Edition
-        if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Switch 2 Edition v1.1.1'
+      - name: Publish Switch 2 Edition Campaign
+        if: github.ref == 'refs/heads/codex/switch2-blob-skins' && github.event.head_commit.message == 'Release Switch 2 Edition v1.2.0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create switch2-edition-v1.1.1 \
-            blobby-volley-2-switch-2-edition.zip dist/switch/blobby2/blobby.nro \
-            --target "$GITHUB_SHA" --title "Blobby Volley 2 Switch 2 Edition" \
-            --notes "Includes one-move-per-press menu navigation, the per-player color picker and RGB gradients, all costumes, and ten backgrounds. Copy the ZIP's switch/blobby2 directory to your SD card and keep your existing user folder."
+          mv blobby-volley-2-switch-2-edition.zip blobby-volley-2-switch-2-edition-v1.2.0.zip
+          cat > release-notes.md <<'NOTES'
+          - Added a 17-opponent Campaign with automatic checkpoints and retries. The Balanced bot gets stronger as you advance to Ganondorf.
+          - Updated all 17 character-inspired blob skins, including the side-facing Mario, Luigi, Wario, and Waluigi sprites and Ganondorf's animated red aura.
+          - Moved Campaign into the old Options slot and placed Options above Controllers.
+          - Includes ten courts, the color picker and RGB gradients, blob outlines, and a new Switch 2 Edition app icon.
+
+          Extract the ZIP to your SD card root and keep your existing switch/blobby2/user folder. The standalone NRO is included for convenience. Use the ZIP for the matching game assets.
+          NOTES
+          gh release create switch2-edition-v1.2.0 \
+            blobby-volley-2-switch-2-edition-v1.2.0.zip dist/switch/blobby2/blobby.nro \
+            --target "$GITHUB_SHA" --title "Blobby Volley 2 Switch 2 Edition v1.2.0" \
+            --notes-file release-notes.md --latest
