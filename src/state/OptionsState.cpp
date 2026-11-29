@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 /* header include */
 #include "OptionsState.h"
+#include "Campaign.h"
 
 /* includes */
 #include <sstream>
@@ -122,22 +123,28 @@ void optionStepper(IMGUI& menu, float x, float y, const std::vector<std::string>
     menu.doText(menu.getNextId(), Vector2(x + 160, y + 28), position, TF_SMALL_FONT | TF_ALIGN_CENTER);
 }
 
-void skinChoice(IMGUI& menu, float x, BlobSkin& skin)
+void skinChoice(IMGUI& menu, float x, BlobSkin& skin, int wins)
 {
     const char* names[blobSkinCount] = {
         "CLASSIC", "MARIO", "", "LUIGI", "WARIO", "WALUIGI", "PEACH", "DAISY",
         "ROSALINA", "PAULINE", "DK", "BOWSER", "GRADIENT", "LINK", "SAMUS", "YOSHI", "KIRBY", "CAPTAIN SYRUP", "ASHLEY", "GANONDORF"
     };
-    int next = static_cast<int>(skin);
+    const int selected = static_cast<int>(skin);
+    int direction = 0;
     if (menu.doButton(menu.getNextId(), Vector2(x + 72, 162),
-                      names[next], TF_SMALL_FONT | TF_ALIGN_CENTER))
-        next = (next + 1) % blobSkinCount;
+                      names[selected], TF_SMALL_FONT | TF_ALIGN_CENTER))
+        direction = 1;
     if (menu.doButton(menu.getNextId(), Vector2(x + 190, 162), "PREV", TF_SMALL_FONT))
-        next = (next + blobSkinCount - 1) % blobSkinCount;
-    if (next == static_cast<int>(BlobSkin::RetiredTrailCrew))
-        next = skin == BlobSkin::RedCap ? static_cast<int>(BlobSkin::GreenCap)
-                                       : static_cast<int>(BlobSkin::RedCap);
-    skin = savedBlobSkin(next);
+        direction = -1;
+    if (direction == 0)
+        return;
+
+    int next = selected;
+    do
+    {
+        next = (next + direction + blobSkinCount) % blobSkinCount;
+    } while (!isSkinUnlocked(static_cast<BlobSkin>(next), wins));
+    skin = static_cast<BlobSkin>(next);
 }
 
 void colorPalette(IMGUI& menu, float x, float y, int& red, int& green, int& blue)
@@ -290,6 +297,7 @@ GraphicOptionsState::GraphicOptionsState() = default;
 
 void GraphicOptionsState::init()
 {
+    mCampaignWins = campaignWins();
 	mOptionConfig.loadFile("config.xml");
 	mFullscreen = mOptionConfig.getBool("fullscreen");
 	mRenderer = mOptionConfig.getString("device");
@@ -307,7 +315,7 @@ void GraphicOptionsState::init()
     for (int side = 0; side < 2; ++side)
     {
         mOutlines[side] = mOptionConfig.getBool(blobOutlineSetting(side));
-        mSkins[side] = savedBlobSkin(mOptionConfig.getInteger(blobSkinSetting(side)));
+        mSkins[side] = unlockedBlobSkin(mOptionConfig.getInteger(blobSkinSetting(side)), mCampaignWins);
         mBellies[side] = Color(static_cast<unsigned>(mOptionConfig.getInteger(blobBellySetting(side), 0xff9435)));
     }
 }
@@ -449,7 +457,7 @@ void GraphicOptionsState::stepConsoleGraphics()
         const float x = side == LEFT_PLAYER ? 34 : 434;
         ui.doOverlay(GEN_ID, Vector2(x-12,100), Vector2(x+344,494), Color(12,24,48), 0.93f);
         ui.doText(GEN_ID, Vector2(x+156,112), side == LEFT_PLAYER ? "PLAYER 1" : "PLAYER 2", TF_ALIGN_CENTER);
-        skinChoice(ui, x, mSkins[side]);
+        skinChoice(ui, x, mSkins[side], mCampaignWins);
         const bool gradient = mSkins[side] == BlobSkin::Gradient;
         const bool classic = mSkins[side] == BlobSkin::Classic;
         if (gradient || classic)

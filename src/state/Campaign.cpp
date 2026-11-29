@@ -56,3 +56,24 @@ bool saveCampaignStage(int stage)
     return std::rename(temp.c_str(), path.c_str()) == 0;
 #endif
 }
+int campaignWins()
+{
+    int wins = 0;
+    return loadCampaignStage(wins) ? wins : 0;
+}
+
+bool isSkinUnlocked(BlobSkin skin, int wins)
+{
+    if (skin == BlobSkin::Classic || skin == BlobSkin::Gradient)
+        return true;
+    for (int stage = 0; stage < campaignLength && stage < wins; ++stage)
+        if (campaignRoster[stage].skin == skin)
+            return true;
+    return false;
+}
+
+BlobSkin unlockedBlobSkin(int savedSkin, int wins)
+{
+    const auto skin = savedBlobSkin(savedSkin);
+    return isSkinUnlocked(skin, wins) ? skin : BlobSkin::Classic;
+}

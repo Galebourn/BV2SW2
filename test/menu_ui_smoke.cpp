@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include "BlobbyApp.h"
+#include "state/Campaign.h"
 #include "SoundManager.h"
 #include "state/OptionsState.h"
 #include "FileSystem.h"
@@ -364,6 +365,24 @@ int main(int argc, char** argv)
     app.switchToState(std::unique_ptr<State>(new GraphicOptionsState())); screen(); screen();
     tapGame(480,44); assert(renderer.getDisplayMode()==1);
     assert(savedBlobSkin(2) == BlobSkin::Classic);
+    assert(isSkinUnlocked(BlobSkin::Classic, 0) && isSkinUnlocked(BlobSkin::Gradient, 0));
+    assert(!isSkinUnlocked(BlobSkin::RedCap, 0));
+    assert(unlockedBlobSkin(static_cast<int>(BlobSkin::RedCap), 0) == BlobSkin::Classic);
+    assert(isSkinUnlocked(BlobSkin::RedCap, 1) && !isSkinUnlocked(BlobSkin::GreenCap, 1));
+    assert(isSkinUnlocked(BlobSkin::Ganondorf, campaignLength));
+
+    // Verify the empty picker skips every opponent and selects Gradient.
+    tapGame(242,168);
+    tapGame(250,540);
+    UserConfig freshOptions;
+    freshOptions.loadFile("config.xml");
+    assert(freshOptions.getInteger("left_blobby_skin",-1)==static_cast<int>(BlobSkin::Gradient));
+
+    // A returning player with a completed campaign can browse every costume.
+    assert(saveCampaignStage(campaignLength));
+    freshOptions.setInteger("left_blobby_skin",static_cast<int>(BlobSkin::Classic));
+    freshOptions.saveFile("config.xml");
+    app.switchToState(std::unique_ptr<State>(new GraphicOptionsState())); screen(); screen();
 
     tapGame(242,168); // Previous from Classic wraps to Ganondorf.
     tapGame(242,168); // Ashley.

@@ -52,10 +52,11 @@ void LocalGameState::leaveMatch()
     UserConfig config;
     config.loadFile("config.xml");
     auto& renderer = getApp().getRenderManager();
+    const int wins = campaignWins();
     for (int side = 0; side < 2; ++side)
     {
         const auto identity = config.loadPlayerIdentity(static_cast<PlayerSide>(side), false);
-        renderer.setBlobSkin(side, savedBlobSkin(config.getInteger(blobSkinSetting(side))),
+        renderer.setBlobSkin(side, unlockedBlobSkin(config.getInteger(blobSkinSetting(side)), wins),
             identity.getStaticColor(), Color(static_cast<unsigned>(config.getInteger(blobBellySetting(side), 0xff9435))));
     }
     switchState(new CampaignState());
@@ -199,6 +200,9 @@ void LocalGameState::step_impl()
             }
             else
             {
+                if (won)
+                    imgui.doText(GEN_ID, Vector2(400,310), std::string("SKIN UNLOCKED: ") +
+                        campaignRoster[mCampaignStage].name, TF_SMALL_FONT | TF_ALIGN_CENTER);
                 const char* action = won ? (next == campaignLength ? "FINISH" : "NEXT OPPONENT") : "RETRY OPPONENT";
                 if (imgui.doButton(GEN_ID, Vector2(400,350), action, TF_ALIGN_CENTER))
                 {

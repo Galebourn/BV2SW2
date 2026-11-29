@@ -73,6 +73,7 @@ private:
 	bool mFullscreen;
 	std::string mRenderer;
 	int mR1, mG1, mB1, mR2, mG2, mB2;
+    int mCampaignWins = 0;
     BlobSkin mSkins[2]{};
     Color mBellies[2];
     bool mOutlines[2]{};

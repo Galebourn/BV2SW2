@@ -19,6 +19,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 =============================================================================*/
 /* header include */
 #include "BlobbyApp.h"
+#include "state/Campaign.h"
 
 /* includes */
 #include <string>
@@ -135,13 +136,14 @@ void BlobbyApp::setupRenderManager(const IUserConfigReader& config) {
 	mRenderMgr->init(BASE_RESOLUTION_X, BASE_RESOLUTION_Y, fullscreen);
     mRenderMgr->setDisplayMode(config.getInteger("display_mode",0));
 	mRenderMgr->showShadow(shadows);
+    const int wins = campaignWins();
     for (int side = 0; side < MAX_PLAYERS; ++side)
     {
         const std::string prefix = side == LEFT_PLAYER ? "left_blobby_color_" : "right_blobby_color_";
         const Color top(config.getInteger(prefix + "r"), config.getInteger(prefix + "g"),
                         config.getInteger(prefix + "b"));
         mRenderMgr->setBlobOutline(side, config.getBool(blobOutlineSetting(side)));
-        mRenderMgr->setBlobSkin(side, savedBlobSkin(config.getInteger(blobSkinSetting(side))), top,
+        mRenderMgr->setBlobSkin(side, unlockedBlobSkin(config.getInteger(blobSkinSetting(side)), wins), top,
                                Color(static_cast<unsigned>(config.getInteger(blobBellySetting(side), 0xff9435))));
     }
 

@@ -32,3 +32,7 @@ constexpr int campaignLength = sizeof(campaignRoster) / sizeof(campaignRoster[0]
 
 bool loadCampaignStage(int& stage);
 bool saveCampaignStage(int stage);
+
+int campaignWins();
+bool isSkinUnlocked(BlobSkin skin, int wins);
+BlobSkin unlockedBlobSkin(int savedSkin, int wins);
