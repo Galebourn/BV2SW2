@@ -113,6 +113,7 @@ void LocalGameState::init()
     if (mCampaignStage >= 0)
     {
         const auto& opponent = campaignRoster[mCampaignStage];
+        leftPlayer.setName(config->getString(campaignNameSetting, leftPlayer.getName()));
         rightPlayer.setName(opponent.name);
         rightPlayer.setOscillating(false);
         auto& renderer = getApp().getRenderManager();
@@ -129,7 +130,8 @@ void LocalGameState::init()
 
 	playSound(SoundManager::WHISTLE, ROUND_START_SOUND_VOLUME);
 
-	mMatch.reset(new DuelMatch( false, config->getString("rules")));
+	const std::string rules = mCampaignStage >= 0 ? campaignRules : config->getString("rules");
+	mMatch.reset(new DuelMatch(false, rules));
 	std::shared_ptr<InputSource> leftInput = createInputSource(*config, LEFT_PLAYER, mMatch.get());
 	std::shared_ptr<InputSource> rightInput = createInputSource(*config, RIGHT_PLAYER, mMatch.get());
 	mMatch->setPlayers(leftPlayer, rightPlayer);
@@ -138,7 +140,7 @@ void LocalGameState::init()
 	mRecorder->setPlayerNames(leftPlayer.getName(), rightPlayer.getName());
 	mRecorder->setPlayerColors( leftPlayer.getStaticColor(), rightPlayer.getStaticColor() );
 	mRecorder->setGameSpeed((float)config->getInteger("gamefps"));
-	mRecorder->setGameRules( config->getString("rules") );
+	mRecorder->setGameRules(rules);
 }
 
 

@@ -28,6 +28,9 @@ constexpr CampaignOpponent campaignRoster[] = {
     {"Link", BlobSkin::Link, 1},
     {"Ganondorf", BlobSkin::Ganondorf, 0},
 };
+constexpr const char* campaignRules = "campaign.lua";
+constexpr const char* campaignNameSetting = "campaign_blob_name";
+constexpr unsigned campaignNameLimit = 15;
 constexpr int campaignLength = sizeof(campaignRoster) / sizeof(campaignRoster[0]);
 
 bool loadCampaignStage(int& stage);

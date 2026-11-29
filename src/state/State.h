@@ -116,6 +116,11 @@ private:
     Color mTop;
     Color mBelly;
     bool mOutline = false;
+    std::string mBlobName;
+    std::string mSavedBlobName;
+    std::string mNameError;
+    unsigned mNameCursor = 0;
+    bool saveBlobName();
 };
 
 // players==0 opens controller settings; 1/2 prepares a local match.

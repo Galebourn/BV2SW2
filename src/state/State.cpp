@@ -27,6 +27,9 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include <cstdio>
 #include "Campaign.h"
 #include "PlayerIdentity.h"
+#ifdef BLOBBY_SWITCH2
+#include <switch.h>
+#endif
 
 #include "LocalGameState.h"
 #include "ReplaySelectionState.h"
@@ -118,11 +121,11 @@ void MainMenuState::step_impl()
     imgui.doText(GEN_ID,Vector2(440,309),"TOGETHER ON THIS SWITCH",TF_SMALL_FONT);
     if(imgui.doButton(GEN_ID,Vector2(40,350),"CAMPAIGN")) switchState(new CampaignState());
     if(imgui.doButton(GEN_ID,Vector2(440,350),TextManager::MNU_LABEL_OPTIONS)) switchState(new OptionState());
-    if(imgui.doButton(GEN_ID,Vector2(440,385),"CONTROLLERS")) switchState(new ControllerSetupState());
+    if(imgui.doButton(GEN_ID,Vector2(440,410),"CONTROLLERS")) switchState(new ControllerSetupState());
     if(imgui.doButton(GEN_ID,Vector2(40,410),TextManager::MNU_LABEL_ONLINE)) switchState(new OnlineSearchState());
-    if(imgui.doButton(GEN_ID,Vector2(440,410),TextManager::MNU_LABEL_LAN)) switchState(new LANSearchState());
+    if(imgui.doButton(GEN_ID,Vector2(440,470),TextManager::MNU_LABEL_LAN)) switchState(new LANSearchState());
     if(imgui.doButton(GEN_ID,Vector2(40,470),TextManager::MNU_LABEL_REPLAY,TF_SMALL_FONT)) switchState(new ReplaySelectionState());
-    if(imgui.doButton(GEN_ID,Vector2(440,470),TextManager::MNU_LABEL_CREDITS,TF_SMALL_FONT)) switchState(new CreditsState());
+    if(imgui.doButton(GEN_ID,Vector2(440,530),TextManager::MNU_LABEL_CREDITS,TF_SMALL_FONT)) switchState(new CreditsState());
     if(imgui.doButton(GEN_ID,Vector2(40,530),TextManager::MNU_LABEL_EXIT,TF_SMALL_FONT)) getInputMgr().setEndBlobby();
     return;
 #endif
@@ -249,9 +252,43 @@ void CampaignState::init()
     UserConfig config;
     config.loadFile("config.xml");
     mGradient = savedBlobSkin(config.getInteger(blobSkinSetting(0))) == BlobSkin::Gradient;
-    mTop = config.loadPlayerIdentity(LEFT_PLAYER, false).getStaticColor();
+    const auto player = config.loadPlayerIdentity(LEFT_PLAYER, false);
+    mTop = player.getStaticColor();
+    mSavedBlobName = config.getString(campaignNameSetting, player.getName());
+    if (mSavedBlobName.empty()) mSavedBlobName = "Blob";
+    mBlobName = mSavedBlobName;
+    mNameCursor = mBlobName.size();
     mBelly = Color(static_cast<unsigned>(config.getInteger(blobBellySetting(0), 0xff9435)));
     mOutline = config.getBool(blobOutlineSetting(0));
+}
+
+bool CampaignState::saveBlobName()
+{
+    const auto first = mBlobName.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos)
+        mBlobName = "Blob";
+    else
+        mBlobName = mBlobName.substr(first, mBlobName.find_last_not_of(" \t\r\n") - first + 1);
+    if (mBlobName == mSavedBlobName)
+        return true;
+    try
+    {
+        UserConfig config;
+        config.loadFile("config.xml");
+        config.setString(campaignNameSetting, mBlobName);
+        if (config.saveFile("config.xml"))
+        {
+            mSavedBlobName = mBlobName;
+            mNameError.clear();
+            return true;
+        }
+    }
+    catch (const std::exception&)
+    {
+        // Keep the edit visible so the player can retry.
+    }
+    mNameError = "COULD NOT SAVE BLOB NAME";
+    return false;
 }
 
 void CampaignState::step_impl()
@@ -274,13 +311,43 @@ void CampaignState::step_impl()
     {
         const std::string opponent = std::to_string(mStage + 1) + " / " +
             std::to_string(campaignLength) + "   " + campaignRoster[mStage].name;
-        ui.doText(GEN_ID, Vector2(400,122), opponent, TF_ALIGN_CENTER);
+        ui.doText(GEN_ID, Vector2(400,110), opponent, TF_ALIGN_CENTER);
+        ui.doText(GEN_ID, Vector2(400,145), "FIRST TO 5 POINTS", TF_SMALL_FONT | TF_ALIGN_CENTER);
         ui.doBlob(GEN_ID, Vector2(400,216), mTop,
             mGradient ? BlobSkin::Gradient : BlobSkin::Classic, mBelly, mOutline);
         if (ui.doButton(GEN_ID, Vector2(400,275), mGradient ? "BLOB: GRADIENT" : "BLOB: SOLID", TF_ALIGN_CENTER))
             mGradient = !mGradient;
-        ui.doText(GEN_ID, Vector2(400,326), "COLORS FROM GRAPHICS OPTIONS", TF_SMALL_FONT | TF_ALIGN_CENTER);
-        if (ui.doButton(GEN_ID, Vector2(400,385), mStage == 0 ? "START CAMPAIGN" : "CONTINUE", TF_ALIGN_CENTER))
+        ui.doText(GEN_ID, Vector2(400,310), "COLORS FROM GRAPHICS OPTIONS", TF_SMALL_FONT | TF_ALIGN_CENTER);
+#ifdef BLOBBY_SWITCH2
+        const std::string nameButton = "BLOB NAME: " + mBlobName;
+        if (ui.doButton(GEN_ID, Vector2(400,362), nameButton, TF_SMALL_FONT | TF_ALIGN_CENTER))
+        {
+            SwkbdConfig keyboard{};
+            if (R_SUCCEEDED(swkbdCreate(&keyboard, 0)))
+            {
+                char name[campaignNameLimit * 4 + 1]{};
+                swkbdConfigMakePresetDefault(&keyboard);
+                swkbdConfigSetHeaderText(&keyboard, "Name your Campaign blob");
+                swkbdConfigSetInitialText(&keyboard, mBlobName.c_str());
+                swkbdConfigSetStringLenMax(&keyboard, campaignNameLimit);
+                if (R_SUCCEEDED(swkbdShow(&keyboard, name, sizeof(name))))
+                {
+                    mBlobName = name;
+                    mNameError.clear();
+                }
+                swkbdClose(&keyboard);
+            }
+            else
+                mNameError = "COULD NOT OPEN KEYBOARD";
+        }
+#else
+        ui.doText(GEN_ID, Vector2(300,345), "BLOB NAME", TF_SMALL_FONT);
+        ui.doEditbox(GEN_ID, Vector2(400,366), campaignNameLimit, mBlobName, mNameCursor,
+                     TF_SMALL_FONT | TF_ALIGN_CENTER);
+#endif
+        if (!mNameError.empty())
+            ui.doText(GEN_ID, Vector2(400,470), mNameError, TF_SMALL_FONT | TF_ALIGN_CENTER);
+        if (ui.doButton(GEN_ID, Vector2(400,425), mStage == 0 ? "START CAMPAIGN" : "CONTINUE", TF_ALIGN_CENTER) && saveBlobName())
         {
 #ifdef BLOBBY_SWITCH2
             getInputMgr().controllers().resetPlayers();
@@ -290,7 +357,8 @@ void CampaignState::step_impl()
 #endif
         }
     }
-    if (ui.doButton(GEN_ID, Vector2(400,500), "BACK", TF_ALIGN_CENTER) || is_exiting())
+    if ((ui.doButton(GEN_ID, Vector2(400,520), "BACK", TF_ALIGN_CENTER) || is_exiting()) &&
+        (!mSaveReadable || mStage == campaignLength || saveBlobName()))
         switchState(new MainMenuState());
 }
 

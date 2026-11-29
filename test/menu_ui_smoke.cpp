@@ -15,6 +15,7 @@
 #include "state/LocalGameState.h"
 #include "DisplayLayout.h"
 #include "DuelMatch.h"
+#include "GameLogic.h"
 
 #include "ScriptedInputSource.h"
 
@@ -208,6 +209,17 @@ int main(int argc, char** argv)
     checkWeakBot();
 
     benchmarkDifficulty();
+    for (auto scorer : {LEFT_PLAYER, RIGHT_PLAYER})
+    {
+        auto rules = createGameLogic(campaignRules, 15);
+        assert(rules->getScoreToWin() == 5);
+        rules->setScore(LEFT_PLAYER, 4);
+        rules->setScore(RIGHT_PLAYER, 4);
+        rules->onServe();
+        rules->onBallHitsGround(scorer == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER);
+        assert(rules->getScore(scorer) == 5);
+        assert(rules->getWinningPlayer() == scorer);
+    }
     benchmarkBalanced();
 
     UserConfig config;
@@ -304,7 +316,20 @@ int main(int argc, char** argv)
     key(SDLK_DOWN, true); screen(); // Holding Down cannot skip Campaign.
     key(SDLK_RETURN); screen();
     assert(std::string(app.getCurrenStateName())=="CampaignState");
-    key(SDLK_ESCAPE); screen();
+    screen();
+    touch(SDL_FINGERDOWN,465,372); screen();
+    touch(SDL_FINGERUP,465,372); screen();
+    SDL_Event text{};
+    text.type = SDL_TEXTINPUT;
+    text.text.text[0] = 'X';
+    SDL_PushEvent(&text);
+    screen();
+    touch(SDL_FINGERDOWN,400,525); screen();
+    touch(SDL_FINGERUP,400,525); screen();
+    UserConfig namedCampaign;
+    namedCampaign.loadFile("config.xml");
+    assert(!namedCampaign.getString(campaignNameSetting).empty());
+    assert(namedCampaign.getString(campaignNameSetting).back() == 'X');
     assert(std::string(app.getCurrenStateName())=="MainMenuState");
     screen();
     touch(SDL_FINGERDOWN,480,357); screen();

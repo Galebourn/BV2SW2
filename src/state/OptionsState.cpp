@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include "Campaign.h"
 
 /* includes */
+#include <algorithm>
 #include <sstream>
 #include <string>
 
@@ -1368,6 +1369,7 @@ void MiscOptionsState::init()
 	mRule = -1;
 
 	mRules = FileSystem::getSingleton().enumerateFiles("rules", ".lua", false);
+    mRules.erase(std::remove(mRules.begin(), mRules.end(), "campaign"), mRules.end());
 
 	for(unsigned int i = 0; i < mRules.size(); ++i)
 	{
