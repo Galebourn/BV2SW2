@@ -34,6 +34,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include "Campaign.h"
 #include "BlobbyApp.h"
 #include "RenderManager.h"
+#include "FileSystem.h"
 
 #include "LocalInputSource.h"
 #include "ScriptedInputSource.h"
@@ -52,6 +53,9 @@ void LocalGameState::leaveMatch()
     UserConfig config;
     config.loadFile("config.xml");
     auto& renderer = getApp().getRenderManager();
+    const std::string background = "backgrounds/" + config.getString("background", "strand2.bmp");
+    if (!FileSystem::getSingleton().exists(background) || !renderer.setBackground(background))
+        renderer.setBackground("backgrounds/strand2.bmp");
     const int wins = campaignWins();
     for (int side = 0; side < 2; ++side)
     {
@@ -117,6 +121,8 @@ void LocalGameState::init()
         rightPlayer.setName(opponent.name);
         rightPlayer.setOscillating(false);
         auto& renderer = getApp().getRenderManager();
+        if (!FileSystem::getSingleton().exists(opponent.background) || !renderer.setBackground(opponent.background))
+            renderer.setBackground("backgrounds/strand2.bmp");
         renderer.setBlobSkin(LEFT_PLAYER, mCampaignGradient ? BlobSkin::Gradient : BlobSkin::Classic,
             leftPlayer.getStaticColor(), Color(static_cast<unsigned>(config->getInteger(blobBellySetting(0), 0xff9435))));
         renderer.setBlobSkin(RIGHT_PLAYER, opponent.skin, rightPlayer.getStaticColor(), Color());

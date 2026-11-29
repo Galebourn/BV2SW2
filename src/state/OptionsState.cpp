@@ -1370,6 +1370,22 @@ void MiscOptionsState::init()
 	mBackground = -1;
 
 	mBackgrounds = FileSystem::getSingleton().enumerateFiles("backgrounds", ".bmp", true);
+    const char* courtOrder[] = {
+        "strand2.bmp", "strand1.bmp", "lagoon.bmp", "sunset.bmp", "moonlight.bmp",
+        "jungle-island.bmp", "fountain-beach.bmp", "harbor-island.bmp", "violet-spire.bmp", "palm-shore.bmp",
+    };
+    auto next = mBackgrounds.begin();
+    for (const auto* court : courtOrder)
+    {
+        const auto found = std::find(next, mBackgrounds.end(), court);
+        if (found != mBackgrounds.end())
+        {
+            std::rotate(next, found, found + 1);
+            ++next;
+        }
+    }
+    if (!mBackgrounds.empty())
+        mBackground = 0;
 
 	for(unsigned int i = 0; i < mBackgrounds.size(); ++i)
 	{
