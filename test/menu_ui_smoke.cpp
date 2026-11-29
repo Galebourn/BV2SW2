@@ -8,6 +8,7 @@
 #include "SoundManager.h"
 #include "state/OptionsState.h"
 #include "FileSystem.h"
+#include "FileWrite.h"
 #include "UserConfig.h"
 #include "SpeedController.h"
 #include "IMGUI.h"
@@ -417,6 +418,27 @@ int main(int argc, char** argv)
     UserConfig freshOptions;
     freshOptions.loadFile("config.xml");
     assert(freshOptions.getInteger("left_blobby_skin",-1)==static_cast<int>(BlobSkin::Gradient));
+
+    // Recover an older build's failed Luigi save, then simulate a torn slot write.
+    {
+        FileWrite checkpoint("campaign.save");
+        checkpoint.writeByte(1);
+        checkpoint.writeByte(1);
+        checkpoint.close();
+        FileWrite pending("campaign.save.tmp");
+        pending.writeByte(1);
+        pending.writeByte(2);
+        pending.close();
+    }
+    assert(campaignWins() == 2);
+    assert(saveCampaignStage(3) && saveCampaignStage(4));
+    {
+        FileWrite torn("campaign.save.b");
+        torn.writeByte(2);
+        torn.close();
+    }
+    assert(campaignWins() == 3);
+    assert(saveCampaignStage(4) && campaignWins() == 4);
 
     // A returning player with a completed campaign can browse every costume.
     assert(saveCampaignStage(campaignLength));

@@ -1,61 +1,100 @@
+#include <algorithm>
+#include <cerrno>
 #include <cstdio>
 #include <string>
-#include <cerrno>
-#include <fstream>
 
 #include <physfs.h>
-#ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#endif
+
 #include "Campaign.h"
 
 namespace
 {
+constexpr int invalid = -2;
+constexpr int missing = -1;
+
 std::string campaignPath()
 {
     const char* directory = PHYSFS_getWriteDir();
     return directory ? std::string(directory) + "/campaign.save" : std::string();
 }
+
+int readCheckpoint(const std::string& path, bool legacy)
+{
+    std::FILE* file = std::fopen(path.c_str(), "rb");
+    if (!file)
+        return errno == ENOENT ? missing : invalid;
+
+    unsigned char data[4]{};
+    const auto length = std::fread(data, 1, sizeof(data), file);
+    const bool complete = std::feof(file) && !std::ferror(file);
+    std::fclose(file);
+
+    if (!complete || data[1] > campaignLength)
+        return invalid;
+    if (legacy)
+        return length == 2 && data[0] == 1 ? data[1] : invalid;
+    return length == 3 && data[0] == 2 && data[2] == (data[1] ^ 0xff) ? data[1] : invalid;
+}
+
+struct Checkpoints
+{
+    explicit Checkpoints(const std::string& path)
+        : first(readCheckpoint(path + ".a", false)),
+          second(readCheckpoint(path + ".b", false)),
+          legacy(readCheckpoint(path, true)),
+          pending(readCheckpoint(path + ".tmp", true))
+    {
+    }
+
+    int progress() const
+    {
+        int stage = std::max({first, second, legacy});
+        // A complete next checkpoint can survive a failed replacement in older builds.
+        if (legacy >= missing && pending == std::max(0, legacy) + 1)
+            stage = std::max(stage, pending);
+        if (stage == missing && (first == invalid || second == invalid || legacy == invalid))
+            return invalid;
+        return stage;
+    }
+
+    int first;
+    int second;
+    int legacy;
+    int pending;
+};
 }
 
 bool loadCampaignStage(int& stage)
 {
     const auto path = campaignPath();
     if (path.empty()) return false;
-    errno = 0;
-    std::FILE* file = std::fopen(path.c_str(), "rb");
-    if (!file)
-    {
-        stage = 0;
-        return errno == ENOENT;
-    }
-    unsigned char record[3]{};
-    const auto size = std::fread(record, 1, sizeof(record), file);
-    const bool valid = size == 2 && std::feof(file) && record[0] == 1 && record[1] <= campaignLength;
-    std::fclose(file);
-    if (valid) stage = record[1];
-    return valid;
+
+    const int saved = Checkpoints(path).progress();
+    if (saved == invalid) return false;
+    stage = std::max(0, saved);
+    return true;
 }
 
 bool saveCampaignStage(int stage)
 {
     const auto path = campaignPath();
     if (path.empty() || stage < 0 || stage > campaignLength) return false;
-    const auto temp = path + ".tmp";
-    std::ofstream save(temp, std::ios::binary | std::ios::trunc);
-    const char record[] = {1, static_cast<char>(stage)};
-    save.write(record, sizeof(record));
-    save.close();
-    if (!save) return false;
-#ifdef _WIN32
-    return MoveFileExA(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
-#else
-    return std::rename(temp.c_str(), path.c_str()) == 0;
-#endif
+
+    const Checkpoints saved(path);
+    if (saved.progress() >= stage) return true;
+
+    // Write only the older slot so a failed write leaves the latest checkpoint intact.
+    const auto destination = path + (saved.first <= saved.second ? ".a" : ".b");
+    std::FILE* file = std::fopen(destination.c_str(), "wb");
+    if (!file) return false;
+
+    const unsigned char record[] = {2, static_cast<unsigned char>(stage),
+        static_cast<unsigned char>(stage ^ 0xff)};
+    const bool wrote = std::fwrite(record, 1, sizeof(record), file) == sizeof(record);
+    const bool closed = std::fclose(file) == 0;
+    return wrote && closed && readCheckpoint(destination, false) == stage;
 }
+
 int campaignWins()
 {
     int wins = 0;
